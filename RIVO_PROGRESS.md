@@ -23,7 +23,9 @@ connection-blocking defect (socket protection), plus honest status reporting.
 5. Wrote the full report set (this file + `RIVO_*.md` listed in `RIVO_HANDOVER.md`).
 
 ## Verification status (honest)
-- CI run for `9a92a34`: see `RIVO_TEST_REPORT.md` (updated when the run finishes).
+- CI runs 44568407347 (`9a92a34`) and 44568674843 (final HEAD `0070c48`):
+  **both PASS** — 67/67 unit tests, debug+release assemble, native-payload
+  check, artifacts published. Detail in `RIVO_TEST_REPORT.md`.
 - **No on-device or emulator verification exists.** No tunnel has ever been
   brought up on hardware in this project. Every "works" claim in this repo
   means "compiles + unit tests pass" unless explicitly stated otherwise.

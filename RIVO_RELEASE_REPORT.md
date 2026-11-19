@@ -15,10 +15,9 @@ BUILD SUCCESSFUL candidate — not VERIFIED RELEASE** (see
 
 ## Test summary (exact)
 - Performed: 67 JVM unit tests + full CI assemble (debug & release) +
-  native-payload APK inspection + checksum publication — evidence: GitHub
-  Actions run for this branch (ID/conclusion recorded in
-  `RIVO_TEST_REPORT.md`).
-- PASS: see `RIVO_TEST_REPORT.md` (CI conclusion). FAIL: 0 known.
+  native-payload APK inspection — evidence: GitHub Actions runs
+  **44568407347** (code fix) and **44568674843** (final HEAD), both PASS.
+- PASS: 67/67 unit tests, both APK assembles, payload check. FAIL: 0.
 - BLOCKED: 3 (no test servers ×2 protocol groups, no SOCKS5 credentials).
 - NOT TESTED: install, launch, permissions, navigation at runtime, tunnel
   establishment, traffic forwarding, DNS-leak behaviour, reconnect on

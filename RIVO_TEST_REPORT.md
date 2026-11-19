@@ -32,7 +32,8 @@ Last updated: 2026-11-19 · Branch: `arena/3332ff3f-rivo-vpn`
 | WorkManager refresh under Doze/battery-saver | NOT TESTED | No device |
 
 ## Counts (this session)
-- PASS: unit-test level only — final number from CI run 44568407347.
-- FAIL: 0 known (pending CI confirmation).
+- PASS: 67/67 JVM unit tests + CI assemble/payload checks (runs 44568407347,
+  44568674843).
+- FAIL: 0.
 - BLOCKED: 3 external test scenarios (BLOCK-001..003).
 - NOT TESTED: all runtime/device categories above.
