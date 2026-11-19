@@ -52,7 +52,7 @@ jobs:
       - name: Set up Go (for the source-built dnstt client)
         uses: actions/setup-go@v5
         with:
-          go-version: "stable"
+          go-version: "1.26"
           cache: false
 
       - name: Build dnstt tunnel client from pinned public-domain source
@@ -61,19 +61,30 @@ jobs:
           DNSTT_TARBALL_SHA256: "bfaf91995ba3b387660394c27340917dbfd5b2ca22e8fbd10250519b7a64e374"
         run: |
           set -e
-          DEST=app/src/main/jniLibs
-          rm -rf "$DEST" && mkdir -p "$DEST/arm64-v8a" "$DEST/armeabi-v7a" "$DEST/x86_64"
-          curl -fL --retry 3 --retry-delay 5 -o /tmp/dnstt.tar.gz "https://codeload.github.com/samanajd2/dnstt/tar.gz/$DNSTT_COMMIT"
-          ACTUAL=$(sha256sum /tmp/dnstt.tar.gz | awk '{print $1}')
-          echo "::notice::dnstt source tarball sha256=$ACTUAL"
-          test "$ACTUAL" = "$DNSTT_TARBALL_SHA256" || { echo "::error::dnstt source tarball sha256 mismatch"; exit 1; }
-          tar -xzf /tmp/dnstt.tar.gz -C /tmp
-          cd "/tmp/dnstt-$DNSTT_COMMIT"
-          echo "dnstt client version info:" && grep -E '^go ' go.mod
-          GOOS=android GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/$DEST/arm64-v8a/libdnsttclient.so" ./dnstt-client
-          GOOS=android GOARCH=arm GOARM=7 CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/$DEST/armeabi-v7a/libdnsttclient.so" ./dnstt-client
-          GOOS=android GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/$DEST/x86_64/libdnsttclient.so" ./dnstt-client
-          ls -la "$GITHUB_WORKSPACE/$DEST"/*
+          LOG=/tmp/dnstt-build.log
+          main() {
+            DEST=app/src/main/jniLibs
+            rm -rf "$DEST" && mkdir -p "$DEST/arm64-v8a" "$DEST/armeabi-v7a" "$DEST/x86_64"
+            curl -fL --retry 3 --retry-delay 5 -o /tmp/dnstt.tar.gz "https://codeload.github.com/samanajd2/dnstt/tar.gz/$DNSTT_COMMIT"
+            ACTUAL=$(sha256sum /tmp/dnstt.tar.gz | awk '{print $1}')
+            echo "::notice::dnstt source tarball sha256=$ACTUAL"
+            test "$ACTUAL" = "$DNSTT_TARBALL_SHA256" || { echo "::error::dnstt source tarball sha256 mismatch: expected $DNSTT_TARBALL_SHA256 got $ACTUAL"; exit 1; }
+            tar -xzf /tmp/dnstt.tar.gz -C /tmp
+            cd "/tmp/dnstt-$DNSTT_COMMIT"
+            echo "go version: $(go version)"
+            grep -E '^go ' go.mod
+            GOOS=android GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/$DEST/arm64-v8a/libdnsttclient.so" ./dnstt-client
+            GOOS=android GOARCH=arm GOARM=7 CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/$DEST/armeabi-v7a/libdnsttclient.so" ./dnstt-client
+            GOOS=android GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/$DEST/x86_64/libdnsttclient.so" ./dnstt-client
+            ls -la "$GITHUB_WORKSPACE/$DEST"/*
+          }
+          if ! main 2>&1 | tee "$LOG"; then
+            tail -60 "$LOG" | while IFS= read -r line; do
+              clean=$(printf '%s' "$line" | sed 's/%/%25/g; s/\r//g' | cut -c1-400)
+              echo "::error::$clean"
+            done
+            exit 1
+          fi
 
       - name: Fetch Xray engine binary (pinned release, checksum-verified)
         env:
