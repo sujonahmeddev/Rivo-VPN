@@ -17,7 +17,7 @@ import kotlinx.serialization.json.buildJsonObject
  * This object is deliberately free of Android and native-library imports so it can be
  * unit-tested on the JVM. The output is valid xray-core JSON as verified against the
  * pinned xray-core source (676eaf66f8f05d4d558ee7a74b4736623d3feeb9, "Xray-core v26.11.9")
- * in infra/conf/*.go — field names, enum spellings and constraints mirror that source.
+ * in the infra/conf package — field names, enum spellings and constraints mirror that source.
  *
  * Architecture note (why the engine can never route traffic back into itself):
  * the Android process is excluded from the TUN via VpnService.Builder.addDisallowedApplication,
