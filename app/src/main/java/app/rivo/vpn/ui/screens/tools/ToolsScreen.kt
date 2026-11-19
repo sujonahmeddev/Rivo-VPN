@@ -52,7 +52,9 @@ val TOOLS = listOf(
     ToolSpec("tls", "TLS Checker", "Cert chain & expiry", Icons.Filled.Https),
     ToolSpec("traceroute", "Traceroute", "Hop-by-hop route", Icons.Filled.CallSplit),
     ToolSpec("netinfo", "Network Information", "Transport, link, addresses", Icons.Filled.Wifi),
-    ToolSpec("diagnostics", "Connection Diagnostics", "End-to-end health checks", Icons.Filled.Build)
+    ToolSpec("diagnostics", "Connection Diagnostics", "End-to-end health checks", Icons.Filled.Build),
+    ToolSpec("validate", "Config Validator", "Validate a saved or pasted config", Icons.Filled.FactCheck),
+    ToolSpec("json", "JSON Validator", "Syntax & error position report", Icons.Filled.DataObject)
 )
 
 @Composable
