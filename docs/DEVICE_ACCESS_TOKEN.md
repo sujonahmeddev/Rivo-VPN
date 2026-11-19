@@ -39,8 +39,10 @@ written to logs.
 2. The writer wraps the per-file content key once per recipient:
    - entry id = `SHA-256("RIVO-RECIPIENT:" + token)[0..8)`
    - wrap key = PBKDF2-HMAC-SHA256(token, per-file salt, 120 000)
-3. If a password is *also* set, a password entry is added; both mechanisms are then
-   required to open the file (recipient unwrap **and** password unwrap).
+3. If a password is *also* set, a password entry is added alongside the recipient
+   entries. Each entry wraps the **same content key independently** (OpenPGP/age-style
+   recipients): knowing the password is sufficient, and being a recipient is sufficient.
+   The two are alternatives, not factors.
 4. Recipients are stored only as KDF inputs — the token itself never appears in the file.
 
 ## 3. Recipient-restricted import
@@ -50,8 +52,8 @@ The reader, in order:
 1. Checks expiry (before decryption).
 2. Looks up an entry whose id matches `SHA-256("RIVO-RECIPIENT:" + thisDeviceToken)[0..8)`.
 3. If found → unwrap the content key with PBKDF2(thisDeviceToken) and decrypt.
-4. If no entry matches but a password entry exists → the file also requires the password:
-   `PasswordRequired` / `BadPassword` semantics apply.
+4. If this device is not a recipient but a password entry exists → the file requires the
+   password: `PasswordRequired` / `BadPassword` semantics apply.
 5. If no entry matches and no password/open entry exists → **AccessDenied** with the
    standard message:
 

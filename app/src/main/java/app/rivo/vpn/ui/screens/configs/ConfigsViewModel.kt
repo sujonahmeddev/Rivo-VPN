@@ -133,9 +133,7 @@ class ConfigsViewModel(private val graph: AppGraph) : ViewModel() {
 
     fun moveSelectedToCollection(collectionId: String?) = viewModelScope.launch {
         val ids = selectedIds.value.toList()
-        if (ids.isNotEmpty()) graph.collectionRepository.let {
-            graph.configRepository.moveToCollection(ids, collectionId)
-        }
+        if (ids.isNotEmpty()) graph.configRepository.moveToCollection(ids, collectionId)
         selectedIds.value = emptySet()
         selectionMode.value = false
     }

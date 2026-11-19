@@ -106,14 +106,23 @@ class RivoContainerTest {
     }
 
     @Test
-    fun `recipient-restricted file also respects the password when both are set`() {
+    fun `when both recipient and password are set, either one opens the file`() {
+        // Entries wrap the same content key independently (OpenPGP/age-style recipients).
         val recipient = DeviceTokenCodec.tokenFromSeed("combo-recipient")
         val bytes = RivoContainer.write(
             RivoExportRequest(title = "combo", configurations = listOf(testConfig()), recipients = listOf(recipient), password = "combo-password-1")
         )
-        assertEquals(RivoImportResult.BadPassword, RivoContainer.read(bytes, deviceToken = recipient, password = "nope-nope-nope"))
-        val ok = RivoContainer.read(bytes, deviceToken = recipient, password = "combo-password-1")
-        assertTrue(ok is RivoImportResult.Success)
+        // A recipient opens the file without knowing the password.
+        val viaRecipient = RivoContainer.read(bytes, deviceToken = recipient, password = null)
+        assertTrue(viaRecipient is RivoImportResult.Success)
+        assertTrue((viaRecipient as RivoImportResult.Success).viaRecipient)
+        // A non-recipient who knows the password opens it with the password.
+        val otherDevice = DeviceTokenCodec.tokenFromSeed("combo-other-device")
+        val viaPassword = RivoContainer.read(bytes, deviceToken = otherDevice, password = "combo-password-1")
+        assertTrue(viaPassword is RivoImportResult.Success)
+        assertTrue((viaPassword as RivoImportResult.Success).viaPassword)
+        // Without the password or the recipient token, the file cannot be opened.
+        assertEquals(RivoImportResult.PasswordRequired, RivoContainer.read(bytes, deviceToken = otherDevice, password = null))
     }
 
     @Test

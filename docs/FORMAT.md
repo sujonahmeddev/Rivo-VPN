@@ -28,8 +28,8 @@ All integers are **big-endian**. Offsets in bytes.
 | 0 | 4 | Magic: ASCII `RIVO` (`0x52 0x49 0x56 0x4F`) |
 | 4 | 1 | Format version: `0x01` |
 | 5 | 1 | Flags: bit0 `FLAG_PASSWORD` (0x01), bit1 `FLAG_RECIPIENTS` (0x02), bit2 `FLAG_EXPIRY` (0x04) |
-| 6 | 2 | KDF iterations (big-endian uint16; `120000` = 0x1D4C0) |
-| 8 | 4 | Reserved / written as `0` |
+| 6 | 2 | Reserved / written as `0` |
+| 8 | 4 | KDF iterations (big-endian uint32; `120000` = 0x0001D4C0) |
 | 12 | 32 | File salt (random per file) |
 | 44 | 4 | Metadata length `N` |
 | 48 | N | Metadata JSON (UTF-8, **plaintext**, integrity-protected via payload AAD) |
@@ -39,7 +39,7 @@ All integers are **big-endian**. Offsets in bytes.
 | … | 8 | Payload length `M` (ciphertext incl. 16-byte tag) |
 | … | M | Payload ciphertext (AES-256-GCM) |
 
-`HEADER_SIZE = 48` is the fixed prefix before the variable sections. Implementations must
+`HEADER_SIZE = 48` is the fixed prefix (4+1+1+2+4+32+4) before the variable sections. Implementations must
 reject files whose total size exceeds 32 MiB.
 
 ## 3. Wrapped-key entries
@@ -49,6 +49,10 @@ Each entry stores the content key encrypted under a wrapping key derived from on
 | Entry id | Wrapping key | Purpose |
 |---|---|---|
 | 8 × `0xFF` | PBKDF2(password, salt, iterations) | Password-protected file |
+
+Each entry independently wraps the **same** per-file content key (OpenPGP/age-style
+"recipients"). Any single entry that unwraps successfully is enough to open the file —
+password and recipient mechanisms are alternatives, not factors that must both hold.
 | first 8 bytes of `SHA-256("RIVO-RECIPIENT:" + normalizedToken)` | PBKDF2(token, salt, iterations) | Recipient-restricted device |
 | 8 × `0x00` | `SHA-256("RIVO-OPEN:" + salt)` | Open (no password, no recipients) |
 

@@ -62,7 +62,7 @@ class EngineValidationTest {
     fun `ssh engine requires username and password or key`() {
         val engine = EngineFactory.create(Protocol.SSH) { true }
         val noPassword = config(Protocol.SSH, password = "")
-        val validation = engine.validateConfiguration(noPassword)
+        val validation = runBlocking { engine.validateConfiguration(noPassword) }
         assertTrue(validation.errors.any { it.contains("Password") })
     }
 
@@ -72,28 +72,28 @@ class EngineValidationTest {
         val keyConfig = config(Protocol.SSH, password = "").copy(
             extras = mapOf("privateKey" to "-----BEGIN OPENSSH PRIVATE KEY-----\nabc\n-----END OPENSSH PRIVATE KEY-----")
         )
-        val validation = engine.validateConfiguration(keyConfig)
+        val validation = runBlocking { engine.validateConfiguration(keyConfig) }
         assertTrue("expected valid, got ${validation.errors}", validation.valid)
     }
 
     @Test
     fun `ssh engine rejects bad host and port`() {
         val engine = EngineFactory.create(Protocol.SSH) { true }
-        val validation = engine.validateConfiguration(config(Protocol.SSH, host = "", port = 0))
+        val validation = runBlocking { engine.validateConfiguration(config(Protocol.SSH, host = "", port = 0)) }
         assertTrue(!validation.valid)
     }
 
     @Test
     fun `xray engine demands uuid for vmess`() {
         val engine = EngineFactory.create(Protocol.VMESS) { true }
-        val validation = engine.validateConfiguration(config(Protocol.VMESS))
+        val validation = runBlocking { engine.validateConfiguration(config(Protocol.VMESS)) }
         assertTrue(validation.errors.any { it.contains("uuid") })
     }
 
     @Test
     fun `wireguard engine demands base64 keys of 32 bytes`() {
         val engine = EngineFactory.create(Protocol.WIREGUARD) { true }
-        val validation = engine.validateConfiguration(config(Protocol.WIREGUARD))
+        val validation = runBlocking { engine.validateConfiguration(config(Protocol.WIREGUARD)) }
         assertTrue(validation.errors.any { it.contains("private key", ignoreCase = true) })
     }
 

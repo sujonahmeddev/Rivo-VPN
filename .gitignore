@@ -19,3 +19,7 @@ keystore.properties
 *.hprof
 /app/release
 unselected/
+
+# CI debug output
+ci-output/
+test-output.log
