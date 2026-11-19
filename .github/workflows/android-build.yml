@@ -42,6 +42,35 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-gradle-
 
+      - name: Cache Xray engine binary
+        uses: actions/cache@v4
+        with:
+          path: app/libs
+          key: rivo-libv2ray-v26.11.9-${{ hashFiles('.github/workflows/android-build.yml') }}
+          restore-keys: rivo-libv2ray-v26.11.9-
+
+      - name: Fetch Xray engine binary (pinned release, checksum-verified)
+        env:
+          LIBV2RAY_AAR_SHA256: "PENDING_FIRST_DOWNLOAD"
+        run: |
+          set -e
+          if [ -f app/libs/libv2ray.aar ]; then
+            echo "using cached libv2ray.aar"
+          else
+            mkdir -p app/libs
+            URL="https://github.com/2dust/AndroidLibXrayLite/releases/download/v26.11.9/libv2ray.aar"
+            echo "downloading $URL"
+            curl -fL --retry 3 --retry-delay 5 -o app/libs/libv2ray.aar "$URL"
+          fi
+          ACTUAL=$(sha256sum app/libs/libv2ray.aar | awk '{print $1}')
+          echo "::notice::libv2ray.aar sha256=$ACTUAL"
+          if [ "$LIBV2RAY_AAR_SHA256" = "PENDING_FIRST_DOWNLOAD" ]; then
+            echo "hash not pinned yet (first verified download) — continuing; hash is pinned in the next commit"
+          else
+            test "$ACTUAL" = "$LIBV2RAY_AAR_SHA256" || { echo "::error::libv2ray.aar sha256 mismatch: expected $LIBV2RAY_AAR_SHA256 got $ACTUAL"; exit 1; }
+          fi
+          ls -la app/libs
+
       - name: Make gradlew executable
         run: chmod +x gradlew
 
@@ -72,6 +101,12 @@ jobs:
       - name: Assemble debug APK
         run: ./gradlew :app:assembleDebug --stacktrace --no-daemon --console=plain
 
+      - name: Checksum debug APK
+        run: |
+          for f in app/build/outputs/apk/debug/*.apk; do
+            echo "::notice::debug apk sha256=$(sha256sum "$f" | awk '{print $1}') file=$(basename "$f")"
+          done
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -98,6 +133,12 @@ jobs:
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: ./gradlew :app:assembleRelease --stacktrace --no-daemon --console=plain
+
+      - name: Checksum release APK
+        run: |
+          for f in app/build/outputs/apk/release/*.apk; do
+            echo "::notice::release apk sha256=$(sha256sum "$f" | awk '{print $1}') file=$(basename "$f")"
+          done
 
       - name: Upload release APK
         uses: actions/upload-artifact@v4

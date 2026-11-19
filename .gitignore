@@ -23,3 +23,6 @@ unselected/
 # CI debug output
 ci-output/
 test-output.log
+
+# CI-downloaded engine binaries (see .github/workflows/android-build.yml)
+/app/libs
