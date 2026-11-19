@@ -1,0 +1,25 @@
+# Gradle / Android
+/.gradle
+/build
+/app/build
+/captures
+.externalNativeBuild
+.cxx
+*.iml
+.idea
+local.properties
+.DS_Store
+
+# Keystore material — never commit signing keys
+*.jks
+*.keystore
+keystore.properties
+
+# Reports
+*.hprof
+/app/release
+unselected/
+
+# CI debug output
+ci-output/
+test-output.log
