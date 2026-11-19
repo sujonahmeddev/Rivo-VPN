@@ -103,8 +103,9 @@ class ConfigRepository(
 
 /** Shared serializer holder to avoid reified-extension ambiguity. */
 private object MapSerializerHolder {
-    val mapSerializer = kotlinx.serialization.builtins.MapSerializer(
-        kotlinx.serialization.builtins.serializer<String>(),
-        kotlinx.serialization.builtins.serializer<String>()
-    )
+    val mapSerializer: kotlinx.serialization.KSerializer<Map<String, String>> =
+        kotlinx.serialization.builtins.MapSerializer(
+            kotlinx.serialization.builtins.StringSerializer,
+            kotlinx.serialization.builtins.StringSerializer
+        )
 }

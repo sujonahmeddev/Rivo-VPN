@@ -11,8 +11,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.InputStream
 import java.io.OutputStream
-import java.net.InetAddress
-import java.net.InetSocketAddress
 import java.net.Socket
 import java.security.MessageDigest
 
@@ -200,29 +198,19 @@ class SshTunnelEngine : BaseTunnelEngine(Protocol.SSH) {
             else com.jcraft.jsch.HostKeyRepository.CHANGED
         }
 
-        override fun getKnownHosts(): String = ""
-        override fun getHostKey(host: String, name: String?): Array<com.jcraft.jsch.HostKey> = emptyArray()
-        override fun getHostKey(host: String): Array<com.jcraft.jsch.HostKey> = emptyArray()
+        override fun getHostKey(): Array<com.jcraft.jsch.HostKey> = emptyArray()
+        override fun getHostKey(host: String, type: String?): Array<com.jcraft.jsch.HostKey> = emptyArray()
         override fun add(hostKey: com.jcraft.jsch.HostKey, ui: com.jcraft.jsch.UserInfo?) {}
-        override fun remove(host: String, name: String?) {}
-        override fun remove(host: String, name: String?, key: ByteArray?) {}
-        override fun removeAll(host: String) {}
+        override fun remove(host: String, type: String?) {}
+        override fun remove(host: String, type: String?, key: ByteArray?) {}
     }
 
     private class ProtectedSocketFactory(private val opener: (String, Int, Int) -> Socket) : SocketFactory {
-        override fun createSocket(host: String?, port: Int): Socket =
-            opener(host ?: throw java.net.UnknownHostException("no host"), port, 10_000)
+        override fun createSocket(host: String, port: Int): Socket =
+            opener(host, port, 10_000)
 
-        override fun createSocket(host: String?, port: Int, localHost: InetAddress?, localPort: Int): Socket =
-            opener(host ?: throw java.net.UnknownHostException("no host"), port, 10_000)
+        override fun getInputStream(socket: Socket): InputStream = socket.getInputStream()
 
-        override fun connect(socket: Socket?, host: String?, port: Int, timeout: Int) {
-            // The socket from createSocket is already connected and protected.
-            if (socket == null || !socket.isConnected) {
-                socket?.connect(InetSocketAddress(host ?: "localhost", port), timeout)
-            }
-        }
-
-        override fun isSecure(socket: Socket?): Boolean = false
+        override fun getOutputStream(socket: Socket): OutputStream = socket.getOutputStream()
     }
 }
