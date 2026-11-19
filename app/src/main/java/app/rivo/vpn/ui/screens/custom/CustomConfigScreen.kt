@@ -55,7 +55,7 @@ import app.rivo.vpn.core.model.Protocol
 import app.rivo.vpn.core.model.VpnConfig
 import app.rivo.vpn.engine.EngineFactory
 import app.rivo.vpn.ui.components.GlassCard
-import app.rivo.vpn.ui.components.RivoSectionLabel
+import app.rivo.vpn.ui.theme.RivoSectionLabel
 import app.rivo.vpn.ui.theme.RivoColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

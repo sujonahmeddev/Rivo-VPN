@@ -67,7 +67,7 @@ class ConfigsViewModel(private val graph: AppGraph) : ViewModel() {
             SortMode.PROTOCOL -> filtered.sortedBy { it.protocol.label }
             SortMode.FAVORITES -> filtered.sortedWith(compareByDescending<VpnConfig> { it.favorite }.thenByDescending { it.updatedAt })
         }
-        val counts = allConfigs.groupBy { it.collectionId }.mapValues { (_, v) -> v.size }
+        val counts = allConfigs.mapNotNull { it.collectionId }.groupingBy { it }.eachCount()
         ConfigsUiState(
             configs = filtered,
             totalCount = allConfigs.size,

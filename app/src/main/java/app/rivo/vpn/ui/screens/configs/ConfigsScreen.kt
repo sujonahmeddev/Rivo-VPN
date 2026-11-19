@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.rememberLazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -86,7 +86,7 @@ import app.rivo.vpn.engine.EngineFactory
 import app.rivo.vpn.ui.components.EmptyState
 import app.rivo.vpn.ui.components.GlassCard
 import app.rivo.vpn.ui.components.ProtocolBadge
-import app.rivo.vpn.ui.components.RivoSectionLabel
+import app.rivo.vpn.ui.theme.RivoSectionLabel
 import app.rivo.vpn.ui.components.NewCollectionDialog
 import app.rivo.vpn.ui.theme.RivoColors
 import kotlinx.coroutines.launch
