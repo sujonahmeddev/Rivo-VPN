@@ -47,19 +47,27 @@ jobs:
 
       - name: Unit tests
         run: |
-          set -o pipefail
-          ./gradlew :app:testDebugUnitTest --stacktrace --no-daemon --console=plain 2>&1 | tee test-output.log
-
-      - name: Capture failure log to branch (debug)
-        if: failure()
-        run: |
-          git config user.name "rivo-ci"
-          git config user.email "rivo-ci@users.noreply.github.com"
-          mkdir -p ci-output
-          tail -c 120000 test-output.log > ci-output/last-test-failure.log || echo "no test-output.log captured" > ci-output/last-test-failure.log
-          git add ci-output/last-test-failure.log
-          git commit -m "ci: capture test failure log [skip ci]" || exit 0
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          set +e
+          ./gradlew :app:testDebugUnitTest --stacktrace --no-daemon --console=plain > test-output.log 2>&1
+          RC=$?
+          if [ $RC -ne 0 ]; then
+            echo "Gradle failed with exit code $RC — surfacing errors as annotations"
+            grep -E '^e: ' test-output.log | head -120 | while IFS= read -r line; do
+              clean=$(printf '%s' "$line" | sed 's/%/%25/g; s/\r//g' | cut -c1-400)
+              echo "::error::$clean"
+            done
+            grep -E 'FAILED|AssertionError|ComparisonFailure|expected' test-output.log | head -40 | while IFS= read -r line; do
+              clean=$(printf '%s' "$line" | sed 's/%/%25/g; s/\r//g' | cut -c1-300)
+              echo "::error::$clean"
+            done
+            if ! grep -qE '^e: ' test-output.log; then
+              tail -30 test-output.log | while IFS= read -r line; do
+                clean=$(printf '%s' "$line" | sed 's/%/%25/g; s/\r//g' | cut -c1-300)
+                echo "::error::$clean"
+              done
+            fi
+            exit $RC
+          fi
 
       - name: Assemble debug APK
         run: ./gradlew :app:assembleDebug --stacktrace --no-daemon --console=plain
