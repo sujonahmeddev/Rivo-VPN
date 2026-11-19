@@ -82,22 +82,6 @@ val RivoPrimaryGradient: Brush
 val RivoSoftGlow: Brush
     get() = Brush.radialGradient(listOf(RivoColors.PrimaryPurple.copy(alpha = 0.35f), Color.Transparent))
 
-@Composable
-fun GlassCard(
-    modifier: Modifier = Modifier,
-    radius: Dp = 24.dp,
-    onClick: (() -> Unit)? = null,
-    content: @Composable () -> Unit
-) {
-    val clickableModifier = if (onClick != null) {
-        modifier
-            .glassCard(radius = radius)
-            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-    } else {
-        modifier.glassCard(radius = radius)
-    }
-    Box(modifier = clickableModifier) { content() }
-}
 
 /** Thin elegant divider used inside detail cards. */
 @Composable

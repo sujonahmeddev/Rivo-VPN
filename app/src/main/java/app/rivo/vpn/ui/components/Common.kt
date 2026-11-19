@@ -22,10 +22,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.rivo.vpn.core.model.Protocol
 import app.rivo.vpn.ui.theme.RivoColors
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
+import app.rivo.vpn.ui.theme.glassCard
 
 @Composable
 fun ProtocolBadge(protocol: Protocol, modifier: Modifier = Modifier) {
@@ -45,9 +49,6 @@ fun ProtocolBadge(protocol: Protocol, modifier: Modifier = Modifier) {
         )
     }
 }
-
-/** Backwards-compatible alias — the card composable lives in the theme package. */
-typealias GlassCard = app.rivo.vpn.ui.theme.GlassCard
 
 private fun protocolColors(protocol: Protocol): Pair<Color, Color> = when (protocol.category) {
     "Proxy" -> Color(0xFFE7F7EF) to Color(0xFF16A36A)
@@ -132,4 +133,21 @@ fun DetailRow(
         )
         trailing?.invoke()
     }
+}
+
+@Composable
+fun GlassCard(
+    modifier: Modifier = Modifier,
+    radius: Dp = 24.dp,
+    onClick: (() -> Unit)? = null,
+    content: @Composable () -> Unit
+) {
+    val clickableModifier = if (onClick != null) {
+        modifier
+            .glassCard(radius = radius)
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+    } else {
+        modifier.glassCard(radius = radius)
+    }
+    Box(modifier = clickableModifier) { content() }
 }
