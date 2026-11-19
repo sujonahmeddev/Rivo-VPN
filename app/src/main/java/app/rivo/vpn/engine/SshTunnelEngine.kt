@@ -198,6 +198,7 @@ class SshTunnelEngine : BaseTunnelEngine(Protocol.SSH) {
             else com.jcraft.jsch.HostKeyRepository.CHANGED
         }
 
+        override fun getKnownHostsRepositoryID(): String = "rivo-offline-host-key-pinning"
         override fun getHostKey(): Array<com.jcraft.jsch.HostKey> = emptyArray()
         override fun getHostKey(host: String, type: String?): Array<com.jcraft.jsch.HostKey> = emptyArray()
         override fun add(hostKey: com.jcraft.jsch.HostKey, ui: com.jcraft.jsch.UserInfo?) {}

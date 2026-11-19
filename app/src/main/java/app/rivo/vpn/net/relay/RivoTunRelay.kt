@@ -268,6 +268,8 @@ class RivoTunRelay(
 
     // ------------------------------------------------------------ flow
 
+    private enum class FlowState { SYN_RECEIVED, ESTABLISHED, CLOSING_WRITE, CLOSING_READ, CLOSED }
+
     inner class TcpFlow(
         val key: String,
         val sourceIp: ByteArray,
@@ -277,9 +279,7 @@ class RivoTunRelay(
         private val clientIsn: Long,
         private val relay: RivoTunRelay
     ) {
-        enum class State { SYN_RECEIVED, ESTABLISHED, CLOSING_WRITE, CLOSING_READ, CLOSED }
-
-        private var state = State.SYN_RECEIVED
+        private var state = FlowState.SYN_RECEIVED
         private var expectedClientSeq = clientIsn + 1
         private var ourIsn = (System.nanoTime() and 0x7FFFFFFFL)
         private var ourSeq = ourIsn + 1 // SYN consumes one sequence number
@@ -319,7 +319,7 @@ class RivoTunRelay(
             var needsAck = false
 
             synchronized(this) {
-                if (state == State.CLOSED) return
+                if (state == FlowState.CLOSED) return
 
                 if (segment.hasRst) {
                     closeFlow()
@@ -330,8 +330,8 @@ class RivoTunRelay(
                     val ack = segment.acknowledgmentNumber
                     if (tcpAfterOrEqual(ack, lastClientAck)) lastClientAck = ack
                     clientWindow = segment.windowSize
-                    if (state == State.SYN_RECEIVED && ack == ourIsn + 1) state = State.ESTABLISHED
-                    notifyAll()
+                    if (state == FlowState.SYN_RECEIVED && ack == ourIsn + 1) state = FlowState.ESTABLISHED
+                    (this as java.lang.Object).notifyAll()
                 }
 
                 val isRetransmission = segment.sequenceNumber < expectedClientSeq
@@ -403,14 +403,16 @@ class RivoTunRelay(
                 writerStarted = true
                 Thread({
                     while (true) {
-                        val stream = tunnelStream ?: run {
-                            if (state == State.CLOSED) return@Thread
-                            Thread.sleep(25); continue
+                        var stream = tunnelStream
+                        if (stream == null) {
+                            if (state == FlowState.CLOSED) return@Thread
+                            try { Thread.sleep(25) } catch (ie: InterruptedException) { return@Thread }
+                            continue
                         }
                         val chunk = try {
                             writeQueue.poll(5, TimeUnit.SECONDS)
                         } catch (e: InterruptedException) {
-                            if (state == State.CLOSED) return@Thread else continue
+                            if (state == FlowState.CLOSED) return@Thread else continue
                         } ?: continue
                         try {
                             stream.output.write(chunk)
@@ -429,7 +431,7 @@ class RivoTunRelay(
             Thread({
                 val buffer = ByteArray(maxPayload)
                 try {
-                    while (state != State.CLOSED) {
+                    while (state != FlowState.CLOSED) {
                         val read = try {
                             stream.input.read(buffer, 0, buffer.size)
                         } catch (_: Exception) {
@@ -448,13 +450,13 @@ class RivoTunRelay(
             val deadline = System.currentTimeMillis() + 60_000
             synchronized(this) {
                 while (ourSeq - lastClientAck >= clientWindow.toLong()) {
-                    if (state == State.CLOSED) return
+                    if (state == FlowState.CLOSED) return
                     if (System.currentTimeMillis() > deadline) {
                         AppLog.warn("RivoTunRelay", "Window stall on $key — closing flow")
                         closeFlow()
                         return
                     }
-                    wait(1000)
+                    (this as java.lang.Object).wait(1000)
                 }
             }
             sendControlWithData(TcpSegment.FLAG_PSH or TcpSegment.FLAG_ACK, buffer, offset, length)
@@ -463,11 +465,11 @@ class RivoTunRelay(
         private fun onProxyEof() {
             val shouldClose: Boolean
             synchronized(this) {
-                if (state == State.CLOSED) return
+                if (state == FlowState.CLOSED) return
                 proxyEof = true
                 sendSegmentLocked(TcpSegment.FLAG_FIN or TcpSegment.FLAG_ACK, ByteArray(0), 0, 0)
-                state = if (clientFinReceived) State.CLOSED else State.CLOSING_READ
-                shouldClose = state == State.CLOSED
+                state = if (clientFinReceived) FlowState.CLOSED else FlowState.CLOSING_READ
+                shouldClose = state == FlowState.CLOSED
             }
             if (shouldClose) closeFlow()
         }
@@ -475,8 +477,8 @@ class RivoTunRelay(
         private fun onClientFin() {
             runCatching { tunnelStream?.closeWriteSide() }
             val shouldClose = synchronized(this) {
-                if (state == State.CLOSED) return
-                state = State.CLOSING_WRITE
+                if (state == FlowState.CLOSED) return
+                state = FlowState.CLOSING_WRITE
                 proxyEof
             }
             if (shouldClose) closeFlow()
@@ -494,7 +496,7 @@ class RivoTunRelay(
 
         /** Must be called while holding `this` monitor. */
         private fun sendSegmentLocked(flags: Int, payload: ByteArray, offset: Int, length: Int) {
-            if (state == State.CLOSED) return
+            if (state == FlowState.CLOSED) return
             val sequence = ourSeq
             relay.sendTcpSegment(this, flags, sequence, expectedClientSeq, payload, offset, length)
             ourSeq += length + ((if (flags and TcpSegment.FLAG_SYN != 0 || flags and TcpSegment.FLAG_FIN != 0) 1L else 0L))
@@ -504,9 +506,9 @@ class RivoTunRelay(
 
         fun closeFlow(remove: Boolean = true) {
             synchronized(this) {
-                if (state == State.CLOSED) return
-                state = State.CLOSED
-                notifyAll()
+                if (state == FlowState.CLOSED) return
+                state = FlowState.CLOSED
+                (this as java.lang.Object).notifyAll()
             }
             runCatching { tunnelStream?.close() }
             tunnelStream = null

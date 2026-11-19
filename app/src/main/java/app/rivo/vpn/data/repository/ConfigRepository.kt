@@ -8,6 +8,8 @@ import app.rivo.vpn.data.db.ConfigurationEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.decodeFromString
 
 /**
  * Maps between [VpnConfig] (plaintext in memory) and [ConfigurationEntity]
@@ -71,7 +73,7 @@ class ConfigRepository(
             port = config.port,
             username = config.username,
             secretCipher = cipher.encrypt(config.password),
-            extrasCipher = cipher.encrypt(json.encodeToString(MapSerializerHolder.mapSerializer, config.extras)),
+            extrasCipher = cipher.encrypt(json.encodeToString(config.extras)),
             createdAt = config.createdAt,
             updatedAt = System.currentTimeMillis(),
             expiresAt = config.expiresAt,
@@ -97,15 +99,7 @@ class ConfigRepository(
         comment = entity.comment,
         collectionId = entity.collectionId,
         extras = if (entity.extrasCipher.isBlank()) emptyMap()
-        else json.decodeFromString(MapSerializerHolder.mapSerializer, cipher.decrypt(entity.extrasCipher))
+        else json.decodeFromString(cipher.decrypt(entity.extrasCipher))
     )
 }
 
-/** Shared serializer holder to avoid reified-extension ambiguity. */
-private object MapSerializerHolder {
-    val mapSerializer: kotlinx.serialization.KSerializer<Map<String, String>> =
-        kotlinx.serialization.builtins.MapSerializer(
-            kotlinx.serialization.builtins.StringSerializer,
-            kotlinx.serialization.builtins.StringSerializer
-        )
-}
