@@ -4,9 +4,13 @@ import app.rivo.vpn.core.model.Protocol
 
 /**
  * Single place that maps protocols → engine implementations.
- * SSH and HTTP/SOCKS proxies are built-in and fully functional. Everything else
- * creates a validating engine whose connect() fails with an explicit, honest error —
- * never a simulated success.
+ *
+ * Bundled and genuinely functional in this build:
+ *   SSH · SSH+TLS · SSH+WebSocket · HTTP Proxy · SOCKS Proxy ·
+ *   VMess · VLESS · Trojan · Shadowsocks · Shadowsocks 2022 · WireGuard (via Xray-core) ·
+ *   Xray JSON (RAW) · DNSTT + SSH (source-built dnstt client + JSch)
+ * Everything else creates a validating engine whose connect() fails with an explicit,
+ * honest error — never a simulated success.
  *
  * [protectSocket] must route a socket outside the VPN interface (VpnService.protect)
  * to prevent routing loops. The VPN service passes its own protect() implementation;
@@ -19,13 +23,19 @@ object EngineFactory {
         protectSocket: (java.net.Socket) -> Boolean = { true }
     ): TunnelEngine = when (protocol) {
         Protocol.SSH -> SshTunnelEngine()
+        Protocol.SSH_SSL -> SshTunnelEngine.forTransport(SshTunnelEngine.Transport.TLS, protocol)
+        Protocol.SSH_WS -> SshTunnelEngine.forTransport(SshTunnelEngine.Transport.WEBSOCKET, protocol)
         Protocol.HTTP_PROXY -> HttpProxyEngine()
         Protocol.SOCKS_PROXY -> SocksProxyEngine()
         Protocol.SSL_TLS -> TlsTunnelEngine()
-        Protocol.VMESS, Protocol.VLESS, Protocol.TROJAN, Protocol.SHADOWSOCKS, Protocol.SHADOWSOCKSR -> XrayEngine(protocol)
-        Protocol.WIREGUARD -> WireGuardEngine()
+        Protocol.VMESS, Protocol.VLESS, Protocol.TROJAN,
+        Protocol.SHADOWSOCKS, Protocol.SHADOWSOCKS_2022,
+        Protocol.RAW_XRAY, Protocol.WIREGUARD -> app.rivo.vpn.engine.xray.XrayEngine(protocol)
+        Protocol.SHADOWSOCKSR -> ShadowsocksREngine()
+        Protocol.HYSTERIA2 -> Hysteria2Engine()
         Protocol.OPENVPN -> OpenVpnEngine()
-        Protocol.SLOWDNS, Protocol.DNSTT -> DnsTunnelEngine(protocol)
+        Protocol.DNSTT -> app.rivo.vpn.engine.dnstt.DnsSshEngine()
+        Protocol.SLOWDNS -> DnsTunnelEngine(protocol)
     }.also { engine -> engine.attachProtector(protectSocket) }
 }
 

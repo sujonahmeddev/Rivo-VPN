@@ -50,8 +50,8 @@ import app.rivo.vpn.ui.theme.RivoSectionLabel
 
 private const val REPOSITORY_URL = "https://github.com/sujonahmeddev/Rivo-VPN"
 private const val ISSUES_URL = "https://github.com/sujonahmeddev/Rivo-VPN/issues"
-private const val VERSION_NAME = "1.0.0"
-private const val VERSION_CODE = "100"
+private const val VERSION_NAME = "1.1.0"
+private const val VERSION_CODE = "110"
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable

@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavType
@@ -26,6 +27,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.rivo.vpn.RivoApplication
+import kotlinx.coroutines.withContext
 import app.rivo.vpn.data.repository.AppLog
 import app.rivo.vpn.net.parsers.ShareLinkParser
 import app.rivo.vpn.net.parsers.ShareLinkResult
@@ -45,6 +47,7 @@ import app.rivo.vpn.ui.screens.export.ExportScreen
 import app.rivo.vpn.ui.screens.history.HistoryScreen
 import app.rivo.vpn.ui.screens.home.HomeScreen
 import app.rivo.vpn.ui.screens.logs.LogsScreen
+import app.rivo.vpn.ui.screens.perapp.PerAppScreen
 import app.rivo.vpn.ui.screens.qr.QrScanScreen
 import app.rivo.vpn.ui.screens.settings.SettingsScreen
 import app.rivo.vpn.ui.screens.tools.ToolsScreen
@@ -63,6 +66,13 @@ fun RivoApp() {
 
     var quickActionsVisible by remember { mutableStateOf(false) }
     var newCollectionVisible by remember { mutableStateOf(false) }
+
+    // Auto-update due subscriptions once per app start (failures are logged, never fatal).
+    LaunchedEffect(Unit) {
+        withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { graph.subscriptionRepository.refreshAll(autoOnly = true) }
+        }
+    }
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -105,6 +115,7 @@ fun RivoApp() {
             "qr" -> navController.navigate(Routes.QR)
             "collection" -> newCollectionVisible = true
             "clipboard" -> handleClipboardImport(context, graph) { message -> snackbar(message) }
+            "dnstt" -> navController.navigate(Routes.DNSTT_SSH)
         }
     }
 
@@ -154,6 +165,10 @@ fun RivoApp() {
                         onOpenDeviceAccess = { navController.navigate(Routes.DEVICE_ACCESS) },
                         onOpenAbout = { navController.navigate(Routes.ABOUT) },
                         onOpenLogs = { navController.navigate(Routes.LOGS) },
+                        onOpenSubscriptions = { navController.navigate(Routes.SUBSCRIPTIONS) },
+                        onOpenPerApp = { navController.navigate(Routes.PER_APP) },
+                        onBackup = { navController.navigate(Routes.export("all")) },
+                        onRestore = { importLauncher.launch(arrayOf("*/*")) },
                         onClearHistory = {}
                     )
                 }
@@ -181,6 +196,19 @@ fun RivoApp() {
                 }
                 composable(Routes.ABOUT) { AboutScreen(onBack = { navController.popBackStack() }) }
                 composable(Routes.QR) { QrScanScreen(onBack = { navController.popBackStack() }) }
+                composable(Routes.PER_APP) { PerAppScreen(onBack = { navController.popBackStack() }) }
+                composable(Routes.SUBSCRIPTIONS) {
+                    app.rivo.vpn.ui.screens.subscriptions.SubscriptionsScreen(onBack = { navController.popBackStack() })
+                }
+                composable(Routes.DNSTT_SSH) {
+                    app.rivo.vpn.ui.screens.dnstt.DnsttSshScreen(
+                        onCancel = { navController.popBackStack() },
+                        onSaved = {
+                            navController.popBackStack()
+                            snackbar("DNSTT + SSH configuration saved")
+                        }
+                    )
+                }
                 composable(
                     Routes.EXPORT,
                     arguments = listOf(navArgument("target") { type = NavType.StringType })

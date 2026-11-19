@@ -10,6 +10,7 @@ import app.rivo.vpn.data.repository.AppLog
 import app.rivo.vpn.data.repository.CollectionRepository
 import app.rivo.vpn.data.repository.ConfigRepository
 import app.rivo.vpn.data.repository.HistoryRepository
+import app.rivo.vpn.data.repository.SubscriptionRepository
 import app.rivo.vpn.data.repository.LogsRepository
 
 /**
@@ -21,7 +22,8 @@ class AppGraph(context: Context) {
     val appContext: Context = context.applicationContext
 
     val database: RivoDatabase = Room.databaseBuilder(appContext, RivoDatabase::class.java, "rivo.db")
-        .fallbackToDestructiveMigration()
+        .addMigrations(RivoDatabase.MIGRATION_1_2)
+        .fallbackToDestructiveMigration() // last resort only for installs older than v1
         .build()
 
     private val deviceIdentity = AndroidDeviceIdentity(appContext)
@@ -34,6 +36,7 @@ class AppGraph(context: Context) {
     val collectionRepository = CollectionRepository(database.collectionDao())
     val historyRepository = HistoryRepository(database.historyDao())
     val logsRepository = LogsRepository(database.logDao())
+    val subscriptionRepository = SubscriptionRepository(database.subscriptionDao(), configRepository)
     val preferences = PreferencesManager(appContext)
 
     init {

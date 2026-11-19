@@ -89,10 +89,10 @@ class RivoVpnService : VpnService() {
 
     // ------------------------------------------------------------ connect
 
-    private fun connect(configId: String) {
+    private fun connect(configId: String, isReconnect: Boolean = false) {
         reconnectJob = serviceScope.launch {
             intentionallyStopped = false
-            VpnState.status.value = ConnectionStatus.CONNECTING
+            VpnState.status.value = if (isReconnect) ConnectionStatus.RECONNECTING else ConnectionStatus.CONNECTING
             VpnState.errorMessage.value = null
             VpnState.publicIp.value = null
             VpnState.pingMs.value = null
@@ -127,7 +127,7 @@ class RivoVpnService : VpnService() {
             }
 
             // 3) Establish the TUN interface
-            val pfd = establishTun(settings.mtu.coerceIn(576, 9000), settings.dns)
+            val pfd = establishTun(settings)
             if (pfd == null) {
                 newEngine.disconnect()
                 failAndStop("Could not create the VPN interface — is the VPN permission granted?")
@@ -170,17 +170,38 @@ class RivoVpnService : VpnService() {
         }
     }
 
-    private fun establishTun(mtu: Int, dns: String): ParcelFileDescriptor? {
+    private fun establishTun(settings: app.rivo.vpn.data.prefs.RivoSettings): ParcelFileDescriptor? {
         return try {
+            val mtu = settings.mtu.coerceIn(576, 9000)
+            val dns = settings.dns
             val builder = Builder()
                 .setSession("RIVO VPN")
                 .setMtu(mtu)
                 .addAddress("10.77.0.2", 32)
                 .addRoute("0.0.0.0", 0)
                 .setBlocking(true)
-            // Apps may bypass the tunnel for latency-critical traffic if RIVO ever allows it;
-            // by default everything is tunneled. The VPN process itself is excluded.
-            try { builder.addDisallowedApplication(packageName) } catch (_: Exception) {}
+
+            // Per-app routing. Android forbids mixing allowed/disallowed lists within one
+            // session, so the exclusion of RIVO itself is applied only when no allowed
+            // list is configured (VpnService always excludes the VPN's own UID anyway).
+            val selected = settings.perAppPackages - packageName
+            val includeMode = settings.perAppMode == "include"
+            if (settings.perAppEnabled && selected.isNotEmpty()) {
+                if (includeMode) {
+                    selected.forEach { pkg -> try { builder.addAllowedApplication(pkg) } catch (_: Exception) {} }
+                    AppLog.info("VpnService", "Per-app routing: include-only mode, ${selected.size} app(s)")
+                } else {
+                    try { builder.addDisallowedApplication(packageName) } catch (_: Exception) {}
+                    selected.forEach { pkg -> try { builder.addDisallowedApplication(pkg) } catch (_: Exception) {} }
+                    AppLog.info("VpnService", "Per-app routing: exclude mode, ${selected.size} app(s) bypass the tunnel")
+                }
+            } else {
+                if (settings.perAppEnabled && includeMode && selected.isEmpty()) {
+                    AppLog.warn("VpnService", "Per-app include mode with empty selection — tunnelling everything instead of tunnelling nothing")
+                }
+                try { builder.addDisallowedApplication(packageName) } catch (_: Exception) {}
+            }
+
             val resolverIp = dns.trim().takeIf { it.isNotEmpty() } ?: "1.1.1.1"
             try {
                 builder.addDnsServer(resolverIp)
@@ -239,6 +260,7 @@ class RivoVpnService : VpnService() {
 
     private fun disconnectAndStop(result: SessionResult) {
         serviceScope.launch {
+            VpnState.status.value = ConnectionStatus.DISCONNECTING
             reconnectJob?.cancel()
             reconnectJob = null
             val config = currentConfig
@@ -302,7 +324,7 @@ class RivoVpnService : VpnService() {
 
             currentConfig = null
             sessionStartedAt = 0L
-            VpnState.status.value = ConnectionStatus.ERROR
+            VpnState.status.value = ConnectionStatus.FAILED
             VpnState.errorMessage.value = message
             VpnState.sessionStartedAt.value = null
             VpnState.speedDown.value = 0
@@ -326,7 +348,7 @@ class RivoVpnService : VpnService() {
 
             override fun onAvailable(network: Network) {
                 // If we failed solely due to network loss and auto-reconnect is on, retry.
-                if (VpnState.status.value == ConnectionStatus.ERROR) scheduleReconnectIfEnabled()
+                if (VpnState.status.value == ConnectionStatus.FAILED) scheduleReconnectIfEnabled()
             }
         }
         try {
@@ -339,7 +361,7 @@ class RivoVpnService : VpnService() {
     private fun scheduleReconnectIfEnabled() {
         if (intentionallyStopped) return
         val configId = VpnState.activeConfigId.value ?: return
-        if (VpnState.status.value != ConnectionStatus.CONNECTED && VpnState.status.value != ConnectionStatus.ERROR) return
+        if (VpnState.status.value != ConnectionStatus.CONNECTED && VpnState.status.value != ConnectionStatus.FAILED) return
         serviceScope.launch {
             val settings = graph.preferences.settings.first()
             if (!settings.autoReconnect) return@launch
@@ -358,8 +380,8 @@ class RivoVpnService : VpnService() {
             val eng = engine
             engine = null
             try { eng?.let { withTimeoutOrNull(1500) { it.disconnect() }; it.cleanup() } } catch (_: Exception) {}
-            VpnState.status.value = ConnectionStatus.DISCONNECTED
-            connect(configId)
+            VpnState.status.value = ConnectionStatus.RECONNECTING
+            connect(configId, isReconnect = true)
         }
     }
 

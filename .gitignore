@@ -23,3 +23,9 @@ unselected/
 # CI debug output
 ci-output/
 test-output.log
+
+# CI-downloaded engine binaries (see .github/workflows/android-build.yml)
+/app/libs
+
+# CI-built native dnstt client per ABI (built from pinned source in CI; see android-build.yml)
+/app/src/main/jniLibs

@@ -56,3 +56,15 @@ data class LogEntity(
     val tag: String,
     val message: String
 )
+
+@Entity(tableName = "subscriptions")
+data class SubscriptionEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val url: String,
+    val autoUpdate: Boolean,
+    val updateIntervalHours: Int,
+    val lastUpdatedAt: Long?,
+    val configCount: Int,
+    val addedAt: Long
+)

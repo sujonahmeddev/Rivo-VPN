@@ -89,6 +89,8 @@ fun ToolDetailScreen(toolId: String, onBack: () -> Unit) {
                 "traceroute" -> TracerouteTool()
                 "netinfo" -> NetworkInfoTool()
                 "diagnostics" -> DiagnosticsTool()
+                "validate" -> ConfigValidatorTool()
+                "json" -> JsonValidatorTool()
                 else -> Text("Unknown tool", color = RivoColors.Error)
             }
             Spacer(Modifier.height(30.dp))
@@ -546,6 +548,110 @@ private fun DiagnosticsTool() {
                     Text(item.detail, style = MaterialTheme.typography.labelSmall, color = RivoColors.SecondaryText)
                 }
             }
+        }
+    }
+}
+
+// ------------------------------------------------------------ config validator
+
+@Composable
+private fun ConfigValidatorTool() {
+    val context = LocalContext.current
+    val graph = (context.applicationContext as RivoApplication).graph
+    val scope = rememberCoroutineScope()
+    var input by remember { mutableStateOf("") }
+    var results by remember { mutableStateOf<List<String>?>(null) }
+    var loading by remember { mutableStateOf(false) }
+
+    Text("Validate a configuration by pasting its share link (vmess://, vless://, trojan://, ss://, ssr://, hysteria2://, WireGuard .conf-ish text, or raw Xray JSON). The check runs the real engine validation — the same code path used when saving.", style = MaterialTheme.typography.bodyMedium, color = RivoColors.SecondaryText)
+    Spacer(Modifier.height(12.dp))
+    OutlinedTextField(
+        value = input,
+        onValueChange = { input = it; results = null },
+        label = { Text("Share link or config text") },
+        modifier = Modifier.fillMaxWidth(),
+        minLines = 3,
+        shape = RoundedCornerShape(14.dp)
+    )
+    Spacer(Modifier.height(10.dp))
+    ActionButton("Validate", loading, {
+        val text = input.trim()
+        loading = true
+        scope.launch {
+            results = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                if (text.isBlank()) return@withContext listOf("Nothing to validate — paste a share link or config text")
+                when (val parsed = app.rivo.vpn.net.parsers.ShareLinkParser.parse(text)) {
+                    is app.rivo.vpn.net.parsers.ShareLinkResult.Error -> listOf(parsed.message)
+                    is app.rivo.vpn.net.parsers.ShareLinkResult.Success -> {
+                        val configs = parsed.configs
+                        val lines = mutableListOf<String>()
+                        configs.forEachIndexed { index, config ->
+                            val engine = app.rivo.vpn.engine.EngineFactory.create(config.protocol) { true }
+                            val validation = engine.validateConfiguration(config)
+                            if (validation.valid) {
+                                lines += "Config ${index + 1} (${config.protocol.label}): valid ✓"
+                            } else {
+                                lines += "Config ${index + 1} (${config.protocol.label}):"
+                                lines += validation.errors.map { "  • $it" }
+                            }
+                        }
+                        if (lines.isEmpty()) listOf("The input was parsed but produced no configurations") else lines
+                    }
+                }
+            }
+            loading = false
+        }
+    })
+    results?.let { lines ->
+        Spacer(Modifier.height(8.dp))
+        ResultCard {
+            lines.forEach { line ->
+                Text(line, style = MaterialTheme.typography.bodySmall, color = if (line.trimStart().startsWith("•") || line.contains("Error") || line.contains("Invalid")) RivoColors.Error else RivoColors.PrimaryText)
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------ JSON validator
+
+@Composable
+private fun JsonValidatorTool() {
+    var input by remember { mutableStateOf("") }
+    var report by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
+
+    Text("Validate raw JSON (e.g. an Xray-core outbounds document). Errors report line, column and the offending character offset when available.", style = MaterialTheme.typography.bodyMedium, color = RivoColors.SecondaryText)
+    Spacer(Modifier.height(12.dp))
+    OutlinedTextField(
+        value = input,
+        onValueChange = { input = it; report = null },
+        label = { Text("JSON document") },
+        modifier = Modifier.fillMaxWidth(),
+        minLines = 6,
+        shape = RoundedCornerShape(14.dp)
+    )
+    Spacer(Modifier.height(10.dp))
+    ActionButton("Validate JSON", false, {
+        report = runCatching {
+            val element = kotlinx.serialization.json.Json.parseToJsonElement(input)
+            val pretty = kotlinx.serialization.json.Json { prettyPrint = true }.encodeToString(kotlinx.serialization.json.JsonElement.serializer(), element)
+            true to "Valid JSON — ${element.toString().length} chars when compact.\n\n$pretty"
+        }.getOrElse { e ->
+            val msg = e.message ?: e.toString()
+            // kotlinx.serialization reports "at offset N" — convert to line/column
+            val offset = Regex("offset (\\d+)").find(msg)?.groupValues?.get(1)?.toIntOrNull()
+            val position = if (offset != null && offset <= input.length) {
+                val before = input.substring(0, offset)
+                val line = before.count { it == '\n' } + 1
+                val col = offset - before.lastIndexOf('\n')
+                " (line $line, column $col, offset $offset)"
+            } else ""
+            false to "Invalid JSON$position\n$msg"
+        }
+    })
+    report?.let { (ok, text) ->
+        Spacer(Modifier.height(8.dp))
+        ResultCard {
+            Text(text, style = MaterialTheme.typography.bodySmall, color = if (ok) RivoColors.Success else RivoColors.Error)
         }
     }
 }

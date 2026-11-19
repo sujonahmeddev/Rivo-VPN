@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -28,6 +29,8 @@ data class RivoSettings(
     val exportExpiryDays: Int = 0,     // 0 = no default expiry
     val activeConfigId: String? = null,
     val perAppEnabled: Boolean = false,
+    val perAppMode: String = "exclude",   // "exclude" = selected apps bypass the tunnel; "include" = only selected apps use it
+    val perAppPackages: Set<String> = emptySet(),
     val themeDynamicColor: Boolean = false
 )
 
@@ -49,6 +52,8 @@ class PreferencesManager(private val context: Context) {
         val EXPORT_EXPIRY_DAYS = intPreferencesKey("export_expiry_days")
         val ACTIVE_CONFIG = stringPreferencesKey("active_config_id")
         val PER_APP_ENABLED = booleanPreferencesKey("per_app_enabled")
+        val PER_APP_MODE = stringPreferencesKey("per_app_mode")
+        val PER_APP_PACKAGES = stringSetPreferencesKey("per_app_packages")
     }
 
     val settings: Flow<RivoSettings> = context.dataStore.data.map { p ->
@@ -67,7 +72,9 @@ class PreferencesManager(private val context: Context) {
             exportPasswordProtection = p[Keys.EXPORT_PASSWORD] ?: false,
             exportExpiryDays = p[Keys.EXPORT_EXPIRY_DAYS] ?: 0,
             activeConfigId = p[Keys.ACTIVE_CONFIG]?.takeIf { it.isNotBlank() },
-            perAppEnabled = p[Keys.PER_APP_ENABLED] ?: false
+            perAppEnabled = p[Keys.PER_APP_ENABLED] ?: false,
+            perAppMode = p[Keys.PER_APP_MODE] ?: "exclude",
+            perAppPackages = p[Keys.PER_APP_PACKAGES] ?: emptySet()
         )
     }
 
@@ -86,6 +93,12 @@ class PreferencesManager(private val context: Context) {
     suspend fun setExportExpiryDays(value: Int) = update { it[Keys.EXPORT_EXPIRY_DAYS] = value.coerceAtLeast(0) }
     suspend fun setActiveConfigId(value: String?) = update { it[Keys.ACTIVE_CONFIG] = value ?: "" }
     suspend fun setPerAppEnabled(value: Boolean) = update { it[Keys.PER_APP_ENABLED] = value }
+    suspend fun setPerAppMode(value: String) = update { it[Keys.PER_APP_MODE] = if (value == "include") "include" else "exclude" }
+    suspend fun setPerAppPackages(value: Set<String>) = update { it[Keys.PER_APP_PACKAGES] = value }
+    suspend fun togglePerAppPackage(packageName: String, selected: Boolean) = update {
+        val current = it[Keys.PER_APP_PACKAGES] ?: emptySet()
+        it[Keys.PER_APP_PACKAGES] = if (selected) current + packageName else current - packageName
+    }
 
     private suspend fun update(block: suspend (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
         context.dataStore.edit { block(it) }

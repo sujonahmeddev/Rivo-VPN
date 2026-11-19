@@ -27,8 +27,8 @@ android {
         // Spec: Android 7.0 (API 24). Engines used (SSH/proxy) run fine on 24+.
         minSdk = 24
         targetSdk = 34
-        versionCode = (System.getenv("VERSION_CODE") ?: "100").toInt()
-        versionName = System.getenv("VERSION_NAME") ?: "1.0.0"
+        versionCode = (System.getenv("VERSION_CODE") ?: "110").toInt()
+        versionName = System.getenv("VERSION_NAME") ?: "1.1.0"
 
         vectorDrawables { useSupportLibrary = true }
     }
@@ -90,6 +90,9 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.6")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.6")
 
+    // Background subscription auto-update
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
+
     // Persistence
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")
@@ -105,6 +108,11 @@ dependencies {
 
     // QR encode/decode (Apache-2.0) — decoding is done on still images, no camera dependency required
     implementation("com.google.zxing:core:3.5.3")
+
+    // CI-downloaded, checksum-verified engine binaries (never committed to git)
+    // .github/workflows/android-build.yml fetches AndroidLibXrayLite (v26.11.9) from the
+    // official GitHub release of 2dust/AndroidLibXrayLite and verifies its SHA-256.
+    implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar"))))
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")

@@ -119,6 +119,18 @@ fun CustomConfigScreen(
     var nameserver by remember { mutableStateOf("") }
     var tunnelKey by remember { mutableStateOf("") }
 
+    // Shadowsocks 2022 / SSR / Hysteria2 / RAW JSON extras
+    var ssProtocol by remember { mutableStateOf("auth_aes128_md5") }
+    var ssObfs by remember { mutableStateOf("tls1.2_ticket_auth") }
+    var obfsPassword by remember { mutableStateOf("") }
+    var upMbps by remember { mutableStateOf("100") }
+    var downMbps by remember { mutableStateOf("100") }
+    var allowInsecure by remember { mutableStateOf(false) }
+    var rawJson by remember { mutableStateOf("""{"outbounds": [{"tag": "proxy", "protocol": "freedom", "settings": {}}]}""") }
+    var wsTls by remember { mutableStateOf("true") }
+    var wgMtu by remember { mutableStateOf("1380") }
+    var wgAddresses by remember { mutableStateOf("10.7.0.2/32") }
+
     // Upstream chaining (proxy protocols)
     var upstreamHost by remember { mutableStateOf("") }
     var upstreamPort by remember { mutableStateOf("") }
@@ -134,11 +146,24 @@ fun CustomConfigScreen(
     fun buildConfig(): VpnConfig {
         val extras = mutableMapOf<String, String>()
         when (protocol) {
-            Protocol.SSH -> {
+            Protocol.SSH, Protocol.SSH_SSL, Protocol.SSH_WS -> {
                 privateKey.trim().takeIf { it.isNotBlank() }?.let { extras["privateKey"] = it }
                 hostKeyFingerprint.trim().takeIf { it.isNotBlank() }?.let { extras["hostKeyFingerprint"] = it }
                 keepAlive.toIntOrNull()?.let { extras["keepAlive"] = it.toString() }
                 timeout.toIntOrNull()?.let { extras["timeout"] = it.toString() }
+                when (protocol) {
+                    Protocol.SSH_SSL -> {
+                        sni.trim().takeIf { it.isNotBlank() }?.let { extras["sni"] = it }
+                        if (allowInsecure) extras["allowInsecure"] = "true"
+                    }
+                    Protocol.SSH_WS -> {
+                        wsPath.trim().takeIf { it.isNotBlank() }?.let { extras["wsPath"] = it }
+                        wsHost.trim().takeIf { it.isNotBlank() }?.let { extras["wsHost"] = it }
+                        extras["wsTls"] = if (wsTls.equals("false", true)) "false" else "true"
+                        if (allowInsecure) extras["allowInsecure"] = "true"
+                    }
+                    else -> Unit
+                }
             }
             Protocol.HTTP_PROXY, Protocol.SOCKS_PROXY -> {
                 timeout.toIntOrNull()?.let { extras["timeout"] = it.toString() }
@@ -160,11 +185,27 @@ fun CustomConfigScreen(
                 shortId.trim().takeIf { it.isNotBlank() }?.let { extras["shortId"] = it }
                 flow.trim().takeIf { it.isNotBlank() }?.let { extras["flow"] = it }
             }
-            Protocol.SHADOWSOCKS, Protocol.SHADOWSOCKSR -> {
+            Protocol.SHADOWSOCKS, Protocol.SHADOWSOCKS_2022 -> {
                 method.trim().takeIf { it.isNotBlank() }?.let { extras["method"] = it }
                 extras["network"] = network
                 sni.trim().takeIf { it.isNotBlank() }?.let { extras["sni"] = it }
                 extras["security"] = security
+            }
+            Protocol.SHADOWSOCKSR -> {
+                method.trim().takeIf { it.isNotBlank() }?.let { extras["method"] = it }
+                ssProtocol.trim().takeIf { it.isNotBlank() }?.let { extras["protocol"] = it }
+                ssObfs.trim().takeIf { it.isNotBlank() }?.let { extras["obfs"] = it }
+                extras["network"] = "tcp"
+            }
+            Protocol.HYSTERIA2 -> {
+                sni.trim().takeIf { it.isNotBlank() }?.let { extras["sni"] = it }
+                obfsPassword.trim().takeIf { it.isNotBlank() }?.let { extras["obfsPassword"] = it }
+                upMbps.toIntOrNull()?.let { extras["upMbps"] = it.toString() }
+                downMbps.toIntOrNull()?.let { extras["downMbps"] = it.toString() }
+                if (allowInsecure) extras["allowInsecure"] = "true"
+            }
+            Protocol.RAW_XRAY -> {
+                extras["rawJson"] = rawJson
             }
             Protocol.WIREGUARD -> {
                 privateKey.trim().takeIf { it.isNotBlank() }?.let { extras["privateKey"] = it }
@@ -172,6 +213,8 @@ fun CustomConfigScreen(
                 allowedIps.trim().takeIf { it.isNotBlank() }?.let { extras["allowedIps"] = it }
                 wgDns.trim().takeIf { it.isNotBlank() }?.let { extras["dns"] = it }
                 wgKeepAlive.toIntOrNull()?.let { extras["keepAlive"] = it.toString() }
+                wgMtu.toIntOrNull()?.let { extras["mtu"] = it.toString() }
+                wgAddresses.trim().takeIf { it.isNotBlank() }?.let { extras["addresses"] = it }
             }
             Protocol.SLOWDNS, Protocol.DNSTT -> {
                 nameserver.trim().takeIf { it.isNotBlank() }?.let { extras["nameserver"] = it }
@@ -307,7 +350,7 @@ fun CustomConfigScreen(
             Spacer(Modifier.height(16.dp))
             RivoSectionLabel("Credentials")
             when (protocol) {
-                Protocol.SSH -> {
+                Protocol.SSH, Protocol.SSH_SSL, Protocol.SSH_WS -> {
                     LabeledField("Username", username, { username = it }, "SSH user", required = true)
                     LabeledField("Password", password, { password = it }, "Not required when using a private key", isSecret = true)
                     LabeledField("Private key (PEM, optional)", privateKey, { privateKey = it }, "-----BEGIN OPENSSH PRIVATE KEY-----", minLines = 4)
@@ -315,6 +358,24 @@ fun CustomConfigScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         LabeledField("Keep-alive (s)", keepAlive, { keepAlive = it }, "30", keyboardType = KeyboardType.Number, modifier = Modifier.weight(1f))
                         LabeledField("Timeout (s)", timeout, { timeout = it }, "10", keyboardType = KeyboardType.Number, modifier = Modifier.weight(1f))
+                    }
+                    if (protocol == Protocol.SSH_SSL) {
+                        LabeledField("SNI (optional)", sni, { sni = it }, "sni.example.com — defaults to the host")
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            androidx.compose.material3.Switch(checked = allowInsecure, onCheckedChange = { allowInsecure = it })
+                            Spacer(Modifier.size(10.dp))
+                            Text("Ignore TLS certificate errors (insecure)", style = MaterialTheme.typography.bodySmall, color = RivoColors.Error)
+                        }
+                    }
+                    if (protocol == Protocol.SSH_WS) {
+                        LabeledField("WebSocket path", wsPath, { wsPath = it }, "/ws", required = true)
+                        LabeledField("Host header (optional)", wsHost, { wsHost = it }, "cdn.example.com")
+                        LabeledField("TLS on the outer socket (wss)", wsTls, { wsTls = it }, "true | false")
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            androidx.compose.material3.Switch(checked = allowInsecure, onCheckedChange = { allowInsecure = it })
+                            Spacer(Modifier.size(10.dp))
+                            Text("Ignore outer TLS errors (insecure)", style = MaterialTheme.typography.bodySmall, color = RivoColors.Error)
+                        }
                     }
                 }
                 Protocol.HTTP_PROXY, Protocol.SOCKS_PROXY -> {
@@ -355,16 +416,48 @@ fun CustomConfigScreen(
                     LabeledField("WebSocket path", wsPath, { wsPath = it }, "/path (ws only)")
                     LabeledField("Fingerprint", fingerprint, { fingerprint = it }, "chrome")
                 }
-                Protocol.SHADOWSOCKS, Protocol.SHADOWSOCKSR -> {
+                Protocol.SHADOWSOCKS -> {
                     LabeledField("Password", password, { password = it }, "", isSecret = true, required = true)
                     LabeledField("Method", method, { method = it }, "aes-256-gcm | chacha20-ietf-poly1305 | …", required = true)
                     LabeledField("Network", network, { network = it }, "tcp | ws")
                     LabeledField("SNI", sni, { sni = it }, "")
                 }
+                Protocol.SHADOWSOCKS_2022 -> {
+                    LabeledField("Password / PSK (base64)", password, { password = it }, "16-byte (aes-128-gcm) or 32-byte keys", isSecret = true, required = true)
+                    LabeledField("Method", method, { method = it }, "2022-blake3-aes-128-gcm | 2022-blake3-aes-256-gcm | 2022-blake3-chacha20-poly1305", required = true)
+                    LabeledField("Network", network, { network = it }, "tcp | ws")
+                    LabeledField("SNI", sni, { sni = it }, "")
+                }
+                Protocol.SHADOWSOCKSR -> {
+                    LabeledField("Password", password, { password = it }, "", isSecret = true, required = true)
+                    LabeledField("Method", method, { method = it }, "aes-256-cfb | chacha20-ietf | …", required = true)
+                    LabeledField("Protocol", ssProtocol, { ssProtocol = it }, "auth_aes128_md5 | auth_aes128_sha1 | auth_chain_a | …", required = true)
+                    LabeledField("Obfuscation", ssObfs, { ssObfs = it }, "plain | http_simple | tls1.2_ticket_auth | …", required = true)
+                }
+                Protocol.HYSTERIA2 -> {
+                    LabeledField("Authentication password", password, { password = it }, "", isSecret = true, required = true)
+                    LabeledField("SNI", sni, { sni = it }, "sni.example.com")
+                    LabeledField("Obfuscation password (optional)", obfsPassword, { obfsPassword = it }, "", isSecret = true)
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        LabeledField("Up (Mbps)", upMbps, { upMbps = it }, "100", keyboardType = KeyboardType.Number, modifier = Modifier.weight(1f))
+                        LabeledField("Down (Mbps)", downMbps, { downMbps = it }, "100", keyboardType = KeyboardType.Number, modifier = Modifier.weight(1f))
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.Switch(checked = allowInsecure, onCheckedChange = { allowInsecure = it })
+                        Spacer(Modifier.size(10.dp))
+                        Text("Ignore TLS errors (insecure)", style = MaterialTheme.typography.bodySmall, color = RivoColors.Error)
+                    }
+                }
+                Protocol.RAW_XRAY -> {
+                    LabeledField("Xray JSON", rawJson, { rawJson = it }, "outbounds JSON", minLines = 12)
+                }
+
                 Protocol.WIREGUARD -> {
                     LabeledField("Private key", privateKey, { privateKey = it }, "base64, 44 chars", isSecret = true, required = true)
                     LabeledField("Peer (server) public key", peerPublicKey, { peerPublicKey = it }, "base64, 44 chars", required = true)
+                    LabeledField("Tunnel addresses", wgAddresses, { wgAddresses = it }, "10.7.0.2/32 (required by xray-core)")
                     LabeledField("Allowed IPs", allowedIps, { allowedIps = it }, "0.0.0.0/0, ::/0")
+                    LabeledField("MTU", wgMtu, { wgMtu = it }, "1380", keyboardType = KeyboardType.Number)
                     LabeledField("DNS (optional)", wgDns, { wgDns = it }, "1.1.1.1")
                     LabeledField("Persistent keep-alive (s)", wgKeepAlive, { wgKeepAlive = it }, "25", keyboardType = KeyboardType.Number)
                 }
@@ -419,6 +512,11 @@ private fun defaultPort(protocol: Protocol, current: String): String = when (pro
     Protocol.SOCKS_PROXY -> "1080"
     Protocol.WIREGUARD -> "51820"
     Protocol.TROJAN -> "443"
+    Protocol.VMESS, Protocol.VLESS -> "443"
+    Protocol.SHADOWSOCKS, Protocol.SHADOWSOCKS_2022 -> "8388"
+    Protocol.SSH_SSL, Protocol.SSH_WS -> "443"
+    Protocol.HYSTERIA2 -> "443"
+    Protocol.RAW_XRAY -> "443"
     Protocol.SLOWDNS, Protocol.DNSTT -> "53"
     Protocol.OPENVPN -> "1194"
     else -> if (current.toIntOrNull() != null) current else "443"

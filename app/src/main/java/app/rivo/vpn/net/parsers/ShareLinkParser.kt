@@ -14,10 +14,13 @@ sealed interface ShareLinkResult {
 
 /**
  * Parses well-known share links into [VpnConfig] records. Supported:
- *   vmess://   base64-json (v2rayN style)
- *   vless://   uuid@host:port?params#name
- *   trojan://  password@host:port?params#name
- *   ss://      SIP002 variants
+ *   vmess://     base64-json (v2rayN style)
+ *   vless://     uuid@host:port?params#name
+ *   trojan://    password@host:port?params#name
+ *   ss://        SIP002 variants
+ *   ssr://       base64url(host:port:protocol:method:obfs:base64url(password)/?params)
+ *   hysteria2:// password@host:port?params#name (also hy2:// and hysteria://)
+ *   { JSON }     raw Xray-core configuration (outbounds array required)
  * These links carry secrets in their natural encoding; they are handed straight to
  * the encrypted configuration store — never logged, never echoed into errors.
  */
@@ -32,6 +35,11 @@ object ShareLinkParser {
             input.startsWith("ss://", true) -> parseShadowsocks(input.substring(5))
             input.startsWith("socks://", true) -> parseUriStyle(input, "socks", Protocol.SOCKS_PROXY)
             input.startsWith("socks5://", true) -> parseUriStyle(input, "socks5", Protocol.SOCKS_PROXY)
+            input.startsWith("ssr://", true) -> parseShadowsocksR(input.substring(6))
+            input.startsWith("hysteria2://", true) -> parseHysteria2(input.substring(12))
+            input.startsWith("hy2://", true) -> parseHysteria2(input.substring(6))
+            input.startsWith("hysteria://", true) -> parseHysteria2(input.substring(11))
+            input.startsWith("{") -> parseRawXrayJson(input)
             input.startsWith("http://", true) || input.startsWith("https://", true) ->
                 parseUriStyle(input, input.substringBefore("://"), Protocol.HTTP_PROXY)
             else -> ShareLinkResult.Error("Unrecognized share link scheme")
@@ -113,6 +121,9 @@ object ShareLinkParser {
             params["pbk"]?.let { extras["realityPublicKey"] = it; extras["security"] = "reality" }
             params["sid"]?.let { extras["realityShortId"] = it }
             params["serviceName"]?.let { extras["grpcServiceName"] = it }
+            params["flow"]?.let { extras["flow"] = it }
+            params["encryption"]?.takeIf { it.isNotBlank() && it != "none" }?.let { extras["encryption"] = it }
+            params["type"]?.takeIf { it == "grpc" }?.let { /* kept as-is */ }
 
             val config = when (protocol) {
                 Protocol.VLESS -> VpnConfig(name = name, protocol = protocol, host = host, port = port, password = urlDecode(userInfo), extras = extras + ("uuid" to urlDecode(userInfo)))
@@ -169,6 +180,132 @@ object ShareLinkParser {
             )
         } catch (e: Exception) {
             ShareLinkResult.Error("Could not parse ss link: ${e.message}")
+        }
+    }
+
+    // ------------------------------------------------------------ ssr://
+
+    private fun parseShadowsocksR(body: String): ShareLinkResult {
+        return try {
+            // SSR link: host:port:protocol:method:obfs:base64url(password)/?obfsparam=..&protoparam=..&remarks=..&group=..
+            val queryIndex = body.indexOf('?')
+            val mainPart = if (queryIndex >= 0) body.substring(0, queryIndex) else body.substringBefore('#')
+            val query = if (queryIndex >= 0) body.substring(queryIndex + 1).substringBefore('#') else ""
+            val main = String(Base64UrlCodec.decode(mainPart), Charsets.UTF_8)
+            val pieces = main.split(':')
+            if (pieces.size < 6) return ShareLinkResult.Error("ssr link is missing fields (expected host:port:protocol:method:obfs:password)")
+            val host = pieces[0]
+            val port = pieces[1].toIntOrNull() ?: return ShareLinkResult.Error("ssr link has an invalid port")
+            val protocolName = pieces[2]
+            val method = pieces[3]
+            val obfs = pieces[4]
+            val password = String(Base64UrlCodec.decode(pieces.subList(5, pieces.size).joinToString(":")), Charsets.UTF_8)
+            if (host.isBlank() || password.isBlank()) return ShareLinkResult.Error("ssr link is missing host or password")
+            if (port !in 1..65535) return ShareLinkResult.Error("ssr link port out of range")
+
+            val params = query.split('&').filter { it.isNotBlank() }.mapNotNull {
+                val k = it.substringBefore('=').trim()
+                val v = it.substringAfter('=', "")
+                if (k.isEmpty()) null else k to urlDecode(v)
+            }.toMap()
+            fun b64Param(key: String): String? = params[key]?.let { raw ->
+                runCatching { String(Base64UrlCodec.decode(raw), Charsets.UTF_8) }.getOrElse { raw }
+            }
+            val name = b64Param("remarks")?.ifBlank { null } ?: "ShadowsocksR $host"
+            val extras = mutableMapOf(
+                "method" to method,
+                "protocol" to protocolName,
+                "obfs" to obfs,
+                "network" to "tcp",
+                "security" to "none"
+            )
+            b64Param("obfsparam")?.takeIf { it.isNotBlank() }?.let { extras["obfsParam"] = it }
+            b64Param("protoparam")?.takeIf { it.isNotBlank() }?.let { extras["protocolParam"] = it }
+            b64Param("group")?.takeIf { it.isNotBlank() }?.let { extras["group"] = it }
+
+            ShareLinkResult.Success(listOf(
+                VpnConfig(name = name, protocol = Protocol.SHADOWSOCKSR, host = host, port = port, password = password, extras = extras)
+            ))
+        } catch (e: Exception) {
+            ShareLinkResult.Error("Could not parse ssr link: ${e.message}")
+        }
+    }
+
+    // ------------------------------------------------------- hysteria2://
+
+    private fun parseHysteria2(body: String): ShareLinkResult {
+        return try {
+            val fragment = body.substringAfter('#', "")
+            val withoutFragment = body.substringBefore('#')
+            val query = withoutFragment.substringAfter('?', "")
+            val authority = withoutFragment.substringBefore('?')
+
+            val userInfo = authority.substringBefore('@', "")
+            val hostPort = authority.substringAfter('@', authority)
+            // Hysteria2 supports port multi-select "443,8443" and ranges "443-8443" — take the first usable port
+            val firstPort = hostPort.substringAfterLast(':', "").split(',').firstOrNull()?.split('-')?.firstOrNull()?.trim()
+            val hp = if (firstPort != null && hostPort.contains(':'))
+                hostPort.substringBeforeLast(':') + ":" + firstPort else hostPort
+            val (host, port) = parseHostPort(hp) ?: return ShareLinkResult.Error("hysteria2 link has an invalid host:port")
+
+            val params = query.split('&').filter { it.isNotBlank() }.mapNotNull {
+                val k = it.substringBefore('=').trim()
+                val v = it.substringAfter('=', "")
+                if (k.isEmpty()) null else k to urlDecode(v)
+            }.toMap()
+
+            val password = urlDecode(userInfo)
+            if (password.isBlank()) return ShareLinkResult.Error("hysteria2 link is missing the authentication password")
+            val name = urlDecode(fragment).ifBlank { "Hysteria2 $host" }
+            val extras = mutableMapOf("security" to "tls")
+            params["sni"]?.let { extras["sni"] = it }
+            params["obfs"]?.let { extras["obfs"] = it }
+            params["obfs-password"]?.let { extras["obfsPassword"] = it }
+            params["insecure"]?.let { extras["allowInsecure"] = if (it == "1" || it.equals("true", true)) "true" else "false" }
+            params["up"]?.let { extras["upMbps"] = it.filter { ch -> ch.isDigit() }.ifBlank { "100" } }
+            params["down"]?.let { extras["downMbps"] = it.filter { ch -> ch.isDigit() }.ifBlank { "100" } }
+            params["pinSHA256"]?.let { extras["pinSha256"] = it }
+            params["mport"]?.let { extras["portRange"] = it }
+
+            ShareLinkResult.Success(listOf(
+                VpnConfig(name = name, protocol = Protocol.HYSTERIA2, host = host, port = port, password = password, extras = extras)
+            ))
+        } catch (e: Exception) {
+            ShareLinkResult.Error("Could not parse hysteria2 link: ${e.message}")
+        }
+    }
+
+    // ---------------------------------------------------------- raw JSON
+
+    private fun parseRawXrayJson(text: String): ShareLinkResult {
+        return try {
+            val element = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.parseToJsonElement(text)
+            val obj = element as? kotlinx.serialization.json.JsonObject
+                ?: return ShareLinkResult.Error("The JSON document must be an object")
+            val outbounds = obj["outbounds"] as? kotlinx.serialization.json.JsonArray
+                ?: return ShareLinkResult.Error("The JSON document has no 'outbounds' array — is this an Xray-core configuration?")
+            if (outbounds.isEmpty()) return ShareLinkResult.Error("The Xray outbounds array is empty")
+            ShareLinkResult.Success(listOf(
+                VpnConfig(
+                    name = "Xray JSON config",
+                    protocol = Protocol.RAW_XRAY,
+                    host = "xray.local",
+                    port = 443,
+                    extras = mapOf("rawJson" to text)
+                )
+            ))
+        } catch (e: kotlinx.serialization.SerializationException) {
+            ShareLinkResult.Error("Invalid JSON: ${e.message}")
+        } catch (e: Exception) {
+            ShareLinkResult.Error("Could not parse the JSON configuration: ${e.message}")
+        }
+    }
+
+    private object Base64UrlCodec {
+        fun decode(input: String): ByteArray {
+            var s = input.trim().replace('-', '+').replace('_', '/')
+            while (s.length % 4 != 0) s += '='
+            return Base64Codec.decode(s)
         }
     }
 

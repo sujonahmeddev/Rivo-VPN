@@ -18,6 +18,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CallSplit
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Https
 import androidx.compose.material.icons.filled.Language
@@ -52,7 +54,9 @@ val TOOLS = listOf(
     ToolSpec("tls", "TLS Checker", "Cert chain & expiry", Icons.Filled.Https),
     ToolSpec("traceroute", "Traceroute", "Hop-by-hop route", Icons.Filled.CallSplit),
     ToolSpec("netinfo", "Network Information", "Transport, link, addresses", Icons.Filled.Wifi),
-    ToolSpec("diagnostics", "Connection Diagnostics", "End-to-end health checks", Icons.Filled.Build)
+    ToolSpec("diagnostics", "Connection Diagnostics", "End-to-end health checks", Icons.Filled.Build),
+    ToolSpec("validate", "Config Validator", "Validate a saved or pasted config", Icons.Filled.CheckCircle),
+    ToolSpec("json", "JSON Validator", "Syntax & error position report", Icons.Filled.Code)
 )
 
 @Composable

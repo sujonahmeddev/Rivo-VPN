@@ -25,7 +25,18 @@ import java.security.MessageDigest
  *  - direct-tcpip channels per flow, i.e. a genuine SSH port-forward for every
  *    connection the device makes through the tunnel.
  */
-class SshTunnelEngine : BaseTunnelEngine(Protocol.SSH) {
+open class SshTunnelEngine(protocol: Protocol = Protocol.SSH, private val transport: Transport = Transport.PLAIN) : BaseTunnelEngine(protocol) {
+
+    enum class Transport { PLAIN, TLS, WEBSOCKET }
+
+    companion object {
+        /** Create an SSH engine carried by the given transport. */
+        fun forTransport(transport: Transport, protocol: Protocol): SshTunnelEngine = when (transport) {
+            Transport.PLAIN -> SshTunnelEngine(protocol, Transport.PLAIN)
+            Transport.TLS -> SshTunnelEngine(protocol, Transport.TLS)
+            Transport.WEBSOCKET -> SshTunnelEngine(protocol, Transport.WEBSOCKET)
+        }
+    }
 
     @Volatile private var session: Session? = null
     private val sessionLock = Any()
@@ -40,6 +51,18 @@ class SshTunnelEngine : BaseTunnelEngine(Protocol.SSH) {
         }
         config.extras["keepAlive"]?.toIntOrNull()?.let { if (it < 0) errors += "keepAlive must be >= 0 seconds" }
         config.extras["timeout"]?.toIntOrNull()?.let { if (it !in 1..300) errors += "timeout must be between 1 and 300 seconds" }
+        when (transport) {
+            Transport.TLS -> {
+                config.extras["sni"]?.let { if (it.isBlank()) errors += "sni must not be blank when set" }
+                config.extras["caCertPem"]?.let { if (!it.contains("CERTIFICATE")) errors += "caCertPem must contain a PEM certificate block" }
+            }
+            Transport.WEBSOCKET -> {
+                config.extras["wsPath"]?.let { if (!it.startsWith("/")) errors += "wsPath must start with /" }
+                config.extras["wsTls"]?.let { if (!it.equals("true", true) && !it.equals("false", true)) errors += "wsTls must be true or false" }
+                config.extras["wsHost"]?.let { if (it.isBlank()) errors += "wsHost must not be blank when set" }
+            }
+            Transport.PLAIN -> Unit
+        }
         return if (errors.isEmpty()) ValidationResult.ok() else ValidationResult.fail(errors)
     }
 
@@ -70,7 +93,7 @@ class SshTunnelEngine : BaseTunnelEngine(Protocol.SSH) {
             val newSession = jsch.getSession(config.username, config.host, config.port)
             if (!usesKey) newSession.setPassword(config.password)
             newSession.setHostKeyRepository(AcceptAllWithPinningRepository(config.extras["hostKeyFingerprint"]))
-            newSession.setSocketFactory(ProtectedSocketFactory { host, port, timeout -> protectedSocket(host, port, timeout) })
+            newSession.setSocketFactory(transportSocketFactory(config))
             newSession.setConfig("StrictHostKeyChecking", "yes") // enforced via our host-key repository
             newSession.setConfig("PreferredAuthentications", if (usesKey) "publickey" else "password,publickey,keyboard-interactive")
             newSession.setConfig("compression.s2c", "none")
@@ -181,6 +204,139 @@ class SshTunnelEngine : BaseTunnelEngine(Protocol.SSH) {
             "unknownhost" in lower || "resolve" in lower -> "Host $host could not be resolved"
             else -> "SSH error: $detail"
         }
+    }
+
+    // ------------------------------------------------------------- transports
+
+    private fun transportSocketFactory(config: VpnConfig): com.jcraft.jsch.SocketFactory =
+        when (transport) {
+            Transport.PLAIN -> ProtectedSocketFactory { host, port, timeout -> protectedSocket(host, port, timeout) }
+            Transport.TLS -> ProtectedSocketFactory { host, port, timeout -> openTlsSocket(config, host, port, timeout) }
+            Transport.WEBSOCKET -> ProtectedSocketFactory { host, port, timeout -> openWebSocketSocket(config, host, port, timeout) }
+        }
+
+    /**
+     * TLS-wrapped SSH (SSH + SSL/TLS): a real TLS handshake with SNI and certificate
+     * verification (system CAs) happens before the SSH handshake. Hostname checking is
+     * enforced via SSLParameters endpoint identification; the SSH layer additionally
+     * enforces host-key pinning as configured.
+     *
+     * extras:
+     *   sni           — TLS server name (defaults to the host)
+     *   allowInsecure — "true" disables certificate verification (explicit opt-in, loud warning)
+     *   caCertPem     — PEM CA to trust instead of the system store (TLS interception setups)
+     */
+    private fun openTlsSocket(config: VpnConfig, host: String, port: Int, timeout: Int): Socket {
+        val sni = config.extras["sni"]?.trim()?.ifBlank { null } ?: host
+        val allowInsecure = config.extras["allowInsecure"]?.equals("true", true) == true
+        val caPem = config.extras["caCertPem"]?.trim()?.ifBlank { null }
+
+        val base = Socket()
+        val protect = this.protector
+        if (protect != null && !protect(base)) {
+            base.close()
+            throw java.io.IOException("Could not exclude the TLS socket from the VPN interface (protect failed)")
+        }
+        base.tcpNoDelay = true
+        base.keepAlive = true
+        base.connect(java.net.InetSocketAddress(host, port), timeout)
+
+        val trustManager = if (allowInsecure) trustAllManager() else caPem?.let { trustManagerFromPem(it) } ?: systemTrustManager()
+        val context = javax.net.ssl.SSLContext.getInstance("TLS").apply { init(null, arrayOf(trustManager), java.security.SecureRandom()) }
+        val ssl = context.socketFactory.createSocket(base, sni, port, true) as javax.net.ssl.SSLSocket
+        val params = javax.net.ssl.SSLParameters().apply {
+            endpointIdentificationAlgorithm = if (allowInsecure) null else "HTTPS"
+            serverNames = listOf(javax.net.ssl.SNIHostName(sni))
+        }
+        ssl.useClientMode = true
+        ssl.sslParameters = params
+        ssl.soTimeout = timeout
+        ssl.startHandshake()
+        ssl.soTimeout = 0
+        if (allowInsecure) log("WARN", "TLS certificate verification is DISABLED for this server (allowInsecure=true)")
+        return ssl
+    }
+
+    /**
+     * WebSocket-carried SSH (SSH + WebSocket): optional TLS on the outer socket, then an
+     * RFC 6455 Upgrade handshake; SSH bytes ride as binary frames.
+     *
+     * extras:
+     *   wsPath          — WebSocket path (default "/")
+     *   wsHost          — Host header / HTTP authority (defaults to the host)
+     *   wsTls           — "true" to wrap the WebSocket itself in TLS (wss://)
+     *   wsTlsSni        — SNI for the outer TLS (defaults to wsHost/host)
+     *   allowInsecure   — "true" disables outer-TLS verification (explicit opt-in)
+     */
+    private fun openWebSocketSocket(config: VpnConfig, host: String, port: Int, timeout: Int): Socket {
+        val path = config.extras["wsPath"]?.trim()?.ifBlank { null } ?: "/"
+        val hostHeader = config.extras["wsHost"]?.trim()?.ifBlank { null } ?: host
+        val useTls = config.extras["wsTls"]?.equals("true", true) == true
+        val wsUri = if (useTls) "wss" else "ws"
+
+        val base = Socket()
+        val protect = this.protector
+        if (protect != null && !protect(base)) {
+            base.close()
+            throw java.io.IOException("Could not exclude the WebSocket socket from the VPN interface (protect failed)")
+        }
+        base.tcpNoDelay = true
+        base.keepAlive = true
+        base.connect(java.net.InetSocketAddress(host, port), timeout)
+
+        val outer: Socket = if (useTls) {
+            val sni = config.extras["wsTlsSni"]?.trim()?.ifBlank { null } ?: hostHeader
+            val allowInsecure = config.extras["allowInsecure"]?.equals("true", true) == true
+            val trustManager = if (allowInsecure) trustAllManager() else systemTrustManager()
+            val context = javax.net.ssl.SSLContext.getInstance("TLS").apply { init(null, arrayOf(trustManager), java.security.SecureRandom()) }
+            val ssl = context.socketFactory.createSocket(base, sni, port, true) as javax.net.ssl.SSLSocket
+            val params = javax.net.ssl.SSLParameters().apply {
+                endpointIdentificationAlgorithm = if (allowInsecure) null else "HTTPS"
+                serverNames = listOf(javax.net.ssl.SNIHostName(sni))
+            }
+            ssl.useClientMode = true
+            ssl.sslParameters = params
+            ssl.soTimeout = timeout
+            ssl.startHandshake()
+            ssl.soTimeout = 0
+            ssl
+        } else {
+            base
+        }
+
+        log("INFO", "WebSocket handshake: $wsUri://$hostHeader$path")
+        return app.rivo.vpn.net.relay.websocket.WebSocketTransport.connect(
+            raw = outer,
+            hostHeader = hostHeader,
+            sniHost = hostHeader,
+            path = path,
+            connectTimeoutMs = timeout
+        )
+    }
+
+    private fun systemTrustManager(): javax.net.ssl.X509TrustManager {
+        val tmf = javax.net.ssl.TrustManagerFactory.getInstance(javax.net.ssl.TrustManagerFactory.getDefaultAlgorithm())
+        tmf.init(null as java.security.KeyStore?)
+        return tmf.trustManagers.filterIsInstance<javax.net.ssl.X509TrustManager>().first()
+    }
+
+    private fun trustAllManager(): javax.net.ssl.X509TrustManager = object : javax.net.ssl.X509TrustManager {
+        override fun checkClientTrusted(chain: Array<out java.security.cert.X509Certificate>?, authType: String?) {}
+        override fun checkServerTrusted(chain: Array<out java.security.cert.X509Certificate>?, authType: String?) {}
+        override fun getAcceptedIssuers(): Array<java.security.cert.X509Certificate> = emptyArray()
+    }
+
+    private fun trustManagerFromPem(pem: String): javax.net.ssl.X509TrustManager {
+        val factory = java.security.cert.CertificateFactory.getInstance("X.509")
+        val certificates = factory.generateCertificates(java.io.ByteArrayInputStream(pem.toByteArray(Charsets.UTF_8)))
+        require(certificates.isNotEmpty()) { "caCertPem did not contain any X.509 certificates" }
+        val keyStore = java.security.KeyStore.getInstance(java.security.KeyStore.getDefaultType()).apply {
+            load(null, null)
+            certificates.forEachIndexed { index, cert -> setCertificateEntry("ca-$index", cert) }
+        }
+        val tmf = javax.net.ssl.TrustManagerFactory.getInstance(javax.net.ssl.TrustManagerFactory.getDefaultAlgorithm())
+        tmf.init(keyStore)
+        return tmf.trustManagers.filterIsInstance<javax.net.ssl.X509TrustManager>().first()
     }
 
     /**
