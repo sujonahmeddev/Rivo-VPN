@@ -244,7 +244,7 @@ open class SshTunnelEngine(protocol: Protocol = Protocol.SSH, private val transp
         val trustManager = if (allowInsecure) trustAllManager() else caPem?.let { trustManagerFromPem(it) } ?: systemTrustManager()
         val context = javax.net.ssl.SSLContext.getInstance("TLS").apply { init(null, arrayOf(trustManager), java.security.SecureRandom()) }
         val ssl = context.socketFactory.createSocket(base, sni, port, true) as javax.net.ssl.SSLSocket
-        val params = ssl.supportedSSLParameters.apply {
+        val params = javax.net.ssl.SSLParameters().apply {
             endpointIdentificationAlgorithm = if (allowInsecure) null else "HTTPS"
             serverNames = listOf(javax.net.ssl.SNIHostName(sni))
         }
@@ -290,7 +290,7 @@ open class SshTunnelEngine(protocol: Protocol = Protocol.SSH, private val transp
             val trustManager = if (allowInsecure) trustAllManager() else systemTrustManager()
             val context = javax.net.ssl.SSLContext.getInstance("TLS").apply { init(null, arrayOf(trustManager), java.security.SecureRandom()) }
             val ssl = context.socketFactory.createSocket(base, sni, port, true) as javax.net.ssl.SSLSocket
-            val params = ssl.supportedSSLParameters.apply {
+            val params = javax.net.ssl.SSLParameters().apply {
                 endpointIdentificationAlgorithm = if (allowInsecure) null else "HTTPS"
                 serverNames = listOf(javax.net.ssl.SNIHostName(sni))
             }

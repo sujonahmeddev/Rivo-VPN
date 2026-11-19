@@ -283,7 +283,7 @@ object ShareLinkParser {
             val obj = element as? kotlinx.serialization.json.JsonObject
                 ?: return ShareLinkResult.Error("The JSON document must be an object")
             val outbounds = obj["outbounds"] as? kotlinx.serialization.json.JsonArray
-                ?: return ShareLinkResult.Error("The JSON document has no "outbounds" array — is this an Xray-core configuration?")
+                ?: return ShareLinkResult.Error("The JSON document has no 'outbounds' array — is this an Xray-core configuration?")
             if (outbounds.isEmpty()) return ShareLinkResult.Error("The Xray outbounds array is empty")
             ShareLinkResult.Success(listOf(
                 VpnConfig(
