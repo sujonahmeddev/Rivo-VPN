@@ -173,7 +173,7 @@ class DnsSshEngine : BaseTunnelEngine(Protocol.DNSTT) {
         synchronized(lock) {
             process = proc
             localPort = port
-            this.outputDrainer = drainer
+            outputDrainer = drainer
         }
 
         // 2) Wait for the local TCP listener; bail out early if the process dies.
@@ -188,7 +188,7 @@ class DnsSshEngine : BaseTunnelEngine(Protocol.DNSTT) {
         // 3) SSH over the tunnel (same engine, 127.0.0.1 endpoint).
         val sshEngine = SshTunnelEngine(Protocol.SSH, SshTunnelEngine.Transport.PLAIN).also { delegate ->
             // Route the delegate's sockets outside the VPN interface as well.
-            this.protector?.let { protect -> delegate.attachProtector(protect) }
+            protector?.let { protect -> delegate.attachProtector(protect) }
         }
         val childConfig = config.copy(
             host = "127.0.0.1",
@@ -201,7 +201,7 @@ class DnsSshEngine : BaseTunnelEngine(Protocol.DNSTT) {
             ConnectionResult(false, "SSH-over-dnstt handshake failed: ${t.message}")
         }
         if (!sshResult.success) {
-            val detail = sshResult.errorMessage ?: "SSH-over-dnstt handshake failed"
+            val detail = sshResult.error ?: "SSH-over-dnstt handshake failed"
             synchronized(lock) { stopProcessLocked() }
             setState(EngineState.FAILED, detail)
             return@withContext ConnectionResult(false, detail)

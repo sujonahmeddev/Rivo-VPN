@@ -68,7 +68,7 @@ object RivoContainer {
 
     // ---------------------------------------------------------------- write
 
-    fun write(request: RivoExportRequest, appVersion: String = "1.0.0"): ByteArray {
+    fun write(request: RivoExportRequest, appVersion: String = "1.1.0"): ByteArray {
         require(request.configurations.isNotEmpty()) { "At least one configuration is required" }
         val normalizedRecipients = request.recipients
             .map { DeviceTokenCodec.normalize(it) ?: throw IllegalArgumentException("Invalid access token: $it") }

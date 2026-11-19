@@ -11,7 +11,7 @@ data class RivoMetadata(
     val expiresAt: Long? = null,
     val configCount: Int = 0,
     val collectionName: String? = null,
-    val appVersion: String = "1.0.0"
+    val appVersion: String = "1.1.0"
 )
 
 /** The encrypted payload — everything sensitive lives here, never in the header. */

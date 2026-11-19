@@ -4,7 +4,6 @@ import app.rivo.vpn.core.fileformat.mergeImport
 import app.rivo.vpn.core.model.VpnConfig
 import app.rivo.vpn.data.db.SubscriptionDao
 import app.rivo.vpn.data.db.SubscriptionEntity
-import app.rivo.vpn.data.db.SubscriptionEntity
 import app.rivo.vpn.net.subscription.SubscriptionClient
 import app.rivo.vpn.net.subscription.SubscriptionFetchResult
 import kotlinx.coroutines.flow.Flow

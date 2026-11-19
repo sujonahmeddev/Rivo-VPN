@@ -23,6 +23,12 @@ import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.FolderSpecial
+import androidx.compose.material.icons.filled.RssFeed
+import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.RestorePage
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
@@ -67,6 +73,9 @@ fun SettingsScreen(
     onOpenDeviceAccess: () -> Unit,
     onOpenAbout: () -> Unit,
     onOpenLogs: () -> Unit,
+    onOpenSubscriptions: () -> Unit,
+    onBackup: () -> Unit,
+    onRestore: () -> Unit,
     onClearHistory: () -> Unit
 ) {
     val context = LocalContext.current
@@ -125,11 +134,13 @@ fun SettingsScreen(
             }
         }
 
-        // ---------------------------------------------------------- Files
+        // ---------------------------------------------------------- Config Management
         Spacer(Modifier.height(16.dp))
-        RivoSectionLabel("Files")
+        RivoSectionLabel("Config Management")
         GlassCard(Modifier.fillMaxWidth().padding(top = 8.dp), radius = 18.dp) {
             Column {
+                NavRow(Icons.Filled.RssFeed, "Subscriptions", "Auto-updating share-link feeds (v2rayNG-compatible)", onOpenSubscriptions)
+                RowDivider()
                 InfoRow(Icons.Filled.FolderSpecial, "Import duplicates", "Identical configurations (same protocol, host, port, user and SNI/path) are skipped automatically on import.")
                 RowDivider()
                 ToggleRow(Icons.Filled.FolderSpecial, "Password-protect exports", "New .rivo exports require a password by default", settings.exportPasswordProtection) {
@@ -140,11 +151,35 @@ fun SettingsScreen(
             }
         }
 
-        // ---------------------------------------------------------- Device Access
+        // ---------------------------------------------------------- Backup & Restore
         Spacer(Modifier.height(16.dp))
-        RivoSectionLabel("Device Access")
+        RivoSectionLabel("Backup & Restore")
+        GlassCard(Modifier.fillMaxWidth().padding(top = 8.dp), radius = 18.dp) {
+            Column {
+                NavRow(Icons.Filled.Archive, "Export configuration backup (.rivo)", "Encrypt all configurations into a portable, optionally password-protected archive", onBackup)
+                RowDivider()
+                NavRow(Icons.Filled.RestorePage, "Restore from backup (.rivo)", "Import an exported .rivo archive — recipient-restricted files enforce this device's access token", onRestore)
+            }
+        }
+
+        // ---------------------------------------------------------- Access Token Manager
+        Spacer(Modifier.height(16.dp))
+        RivoSectionLabel("Access Token Manager")
         GlassCard(Modifier.fillMaxWidth().padding(top = 8.dp), radius = 18.dp) {
             NavRow(Icons.Filled.Fingerprint, "Access token", "View, copy and understand this device's token — required for recipient-restricted .rivo files", onOpenDeviceAccess)
+        }
+
+        // ---------------------------------------------------------- Security
+        Spacer(Modifier.height(16.dp))
+        RivoSectionLabel("Security")
+        GlassCard(Modifier.fillMaxWidth().padding(top = 8.dp), radius = 18.dp) {
+            Column {
+                InfoRow(Icons.Filled.Shield, "Encrypted storage", "Passwords, private keys and tokens are stored on-device encrypted with AES-256-GCM (seed derived from this device). Nothing is uploaded.")
+                RowDivider()
+                InfoRow(Icons.Filled.Shield, "Transport verification", "SSH host keys can be pinned by SHA-256 fingerprint (recommended); TLS transports verify certificates by default — insecure mode is explicit opt-in per configuration.")
+                RowDivider()
+                InfoRow(Icons.Filled.Shield, "Token honesty note", "Device tokens gate which devices may open recipient-restricted exports. They are client-side controls, not server-enforced licensing — a determined attacker with the file could strip them.")
+            }
         }
 
         // ---------------------------------------------------------- Notifications
@@ -181,12 +216,23 @@ fun SettingsScreen(
             }
         }
 
+        // ---------------------------------------------------------- Debug & Diagnostics
+        Spacer(Modifier.height(16.dp))
+        RivoSectionLabel("Debug & Diagnostics")
+        GlassCard(Modifier.fillMaxWidth().padding(top = 8.dp), radius = 18.dp) {
+            Column {
+                NavRow(Icons.Filled.Description, "Debug logs", "Ring-buffer of connection and engine logs — copy for support", onOpenLogs)
+                RowDivider()
+                NavRow(Icons.Filled.BugReport, "Export diagnostic report", "Logs capture every engine and connection event; for live end-to-end probes use Tools → Connection Diagnostics", onOpenLogs)
+            }
+        }
+
         // ---------------------------------------------------------- About
         Spacer(Modifier.height(16.dp))
         RivoSectionLabel("About")
         GlassCard(Modifier.fillMaxWidth().padding(top = 8.dp), radius = 18.dp) {
             Column {
-                NavRow(Icons.Filled.Info, "About RIVO VPN", "Version 1.0.0 (100) — Apache-2.0", onOpenAbout)
+                NavRow(Icons.Filled.Info, "About RIVO VPN", "Version 1.1.0 (110) — Apache-2.0", onOpenAbout)
             }
         }
         Spacer(Modifier.height(14.dp))
