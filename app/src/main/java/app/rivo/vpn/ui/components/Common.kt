@@ -46,6 +46,9 @@ fun ProtocolBadge(protocol: Protocol, modifier: Modifier = Modifier) {
     }
 }
 
+/** Backwards-compatible alias — the card composable lives in the theme package. */
+typealias GlassCard = app.rivo.vpn.ui.theme.GlassCard
+
 private fun protocolColors(protocol: Protocol): Pair<Color, Color> = when (protocol.category) {
     "Proxy" -> Color(0xFFE7F7EF) to Color(0xFF16A36A)
     "Tunnel" -> RivoColors.SoftPurple to RivoColors.PrimaryPurpleDark

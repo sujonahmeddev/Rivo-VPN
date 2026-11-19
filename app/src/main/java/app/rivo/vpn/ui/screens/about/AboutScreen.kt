@@ -19,7 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.GitHub
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Description
@@ -94,9 +94,9 @@ fun AboutScreen(onBack: () -> Unit) {
             RivoSectionLabel("Project")
             GlassCard(Modifier.fillMaxWidth().padding(top = 8.dp), radius = 18.dp) {
                 Column {
-                    LinkRow(context, Icons.Filled.GitHub, "GitHub repository", REPOSITORY_URL) { copied = false }
+                    LinkRow(context, Icons.Filled.Public, "GitHub repository", REPOSITORY_URL) { copied = false }
                     DividerLine()
-                    LinkRow(context, Icons.Filled.GitHub, "Report an issue", ISSUES_URL) { copied = false }
+                    LinkRow(context, Icons.Filled.Public, "Report an issue", ISSUES_URL) { copied = false }
                     DividerLine()
                     LinkRow(context, Icons.Filled.Description, "Apache License 2.0", "https://www.apache.org/licenses/LICENSE-2.0") { copied = false }
                 }
