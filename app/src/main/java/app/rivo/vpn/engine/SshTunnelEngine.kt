@@ -231,14 +231,7 @@ open class SshTunnelEngine(protocol: Protocol = Protocol.SSH, private val transp
         val allowInsecure = config.extras["allowInsecure"]?.equals("true", true) == true
         val caPem = config.extras["caCertPem"]?.trim()?.ifBlank { null }
 
-        val base = Socket()
-        val protect = this.protector
-        if (protect != null && !protect(base)) {
-            base.close()
-            throw java.io.IOException("Could not exclude the TLS socket from the VPN interface (protect failed)")
-        }
-        base.tcpNoDelay = true
-        base.keepAlive = true
+        val base = newProtectedSocket("the TLS socket", host)
         base.connect(java.net.InetSocketAddress(host, port), timeout)
 
         val trustManager = if (allowInsecure) trustAllManager() else caPem?.let { trustManagerFromPem(it) } ?: systemTrustManager()

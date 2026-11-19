@@ -113,7 +113,28 @@ class RivoVpnService : VpnService() {
                 return@launch
             }
 
-            // 2) Establish + authenticate the tunnel session
+            // 2) Establish the TUN interface BEFORE the engine opens any socket.
+            //
+            // Root cause of the recurring "Could not exclude engine socket from the
+            // VPN interface (protect failed)" error: the engine used to be connected
+            // first, so every VpnService.protect() call ran while no VPN interface
+            // existed yet. protect() is only meaningful against an established VPN,
+            // and on several Android builds it returns false in that state — which
+            // aborted every connection before it started. With the TUN established
+            // first, protect() marks engine sockets to bypass an interface that
+            // actually exists. If the engine then fails, the TUN is torn down again
+            // below; nothing is left half-open.
+            val pfd = establishTun(settings)
+            if (pfd == null) {
+                newEngine.disconnect()
+                failAndStop("Could not create the VPN interface — is the VPN permission granted?")
+                return@launch
+            }
+            vpnInterface = pfd
+            relayStats.reset()
+
+            // 3) Establish + authenticate the tunnel session (sockets now protected
+            //    against the live TUN; failures close the TUN again via failAndStop).
             updateNotification("Connecting to ${config.name}…")
             val timeoutMs = (settings.connectTimeoutSeconds + 15L) * 1000L
             val result = withTimeoutOrNull(timeoutMs) { newEngine.connect(config) }
@@ -125,16 +146,6 @@ class RivoVpnService : VpnService() {
                 failAndStop(result.error ?: "Engine failed to connect")
                 return@launch
             }
-
-            // 3) Establish the TUN interface
-            val pfd = establishTun(settings)
-            if (pfd == null) {
-                newEngine.disconnect()
-                failAndStop("Could not create the VPN interface — is the VPN permission granted?")
-                return@launch
-            }
-            vpnInterface = pfd
-            relayStats.reset()
 
             val newRelay = RivoTunRelay(
                 tunInterface = pfd,
@@ -227,7 +238,12 @@ class RivoVpnService : VpnService() {
         try {
             val start = SystemClock.elapsedRealtime()
             val socket = Socket()
-            protect(socket)
+            if (!protect(socket)) {
+                // Never measure through the TUN itself: an unprotected socket would be
+                // routed into our own relay and report meaningless (or looping) latency.
+                runCatching { socket.close() }
+                return@withContext null
+            }
             socket.connect(InetSocketAddress(host, port), timeoutMs)
             val rtt = SystemClock.elapsedRealtime() - start
             runCatching { socket.close() }

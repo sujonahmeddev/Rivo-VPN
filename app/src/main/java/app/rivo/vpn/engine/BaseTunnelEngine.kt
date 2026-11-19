@@ -30,17 +30,72 @@ abstract class BaseTunnelEngine(override val protocol: Protocol) : TunnelEngine 
         this.protector = protector
     }
 
-    protected fun protectedSocket(host: String, port: Int, timeoutMs: Int): Socket {
+    /**
+     * Creates an *unconnected* socket that is excluded from the VPN interface.
+     *
+     * Protection contract (fail-closed — this is the fix for the recurring
+     * "protect failed" connection bug):
+     *  - The protector installed by the VPN service (`VpnService.protect`) is invoked
+     *    on the fresh socket **before** any `connect()` call, while the TUN interface
+     *    already exists (the service establishes the TUN before connecting engines).
+     *  - If the protector returns `false` or throws, the socket is closed and an
+     *    [java.io.IOException] is raised. The socket is never silently used
+     *    unprotected — an unprotected engine socket would be routed back into the
+     *    TUN and create a routing loop.
+     *  - If no protector was installed at all, non-loopback destinations are refused
+     *    for the same reason. Loopback destinations (e.g. the DNSTT delegate's local
+     *    SSH endpoint, Xray's local SOCKS inbound) never enter the TUN and are the
+     *    only exemption.
+     */
+    protected fun newProtectedSocket(description: String, destinationHost: String): Socket {
         val socket = Socket()
         val protect = this.protector
-        if (protect != null && !protect(socket)) {
-            socket.close()
-            throw java.io.IOException("Could not exclude engine socket from the VPN interface (protect failed)")
+        when {
+            protect != null -> {
+                val protectedOk = try {
+                    protect(socket)
+                } catch (e: Exception) {
+                    runCatching { socket.close() }
+                    throw java.io.IOException(
+                        "Could not exclude $description from the VPN interface (protector threw: ${e.message})", e
+                    )
+                }
+                if (!protectedOk) {
+                    runCatching { socket.close() }
+                    throw java.io.IOException("Could not exclude $description from the VPN interface (protect failed)")
+                }
+            }
+            isLoopbackHost(destinationHost) -> {
+                // Loopback traffic is never routed into the TUN; no protection needed.
+                log("INFO", "$description targets loopback ($destinationHost); protection not required")
+            }
+            else -> {
+                runCatching { socket.close() }
+                throw java.io.IOException(
+                    "No VPN socket protector is installed; refusing to open an unprotected $description " +
+                        "to $destinationHost (it would be routed back into the VPN interface)"
+                )
+            }
         }
         socket.tcpNoDelay = true
         socket.keepAlive = true
-        socket.connect(InetSocketAddress(host, port), timeoutMs)
         return socket
+    }
+
+    protected fun protectedSocket(host: String, port: Int, timeoutMs: Int): Socket {
+        val socket = newProtectedSocket("engine socket", host)
+        try {
+            socket.connect(InetSocketAddress(host, port), timeoutMs)
+        } catch (e: Exception) {
+            runCatching { socket.close() }
+            throw e
+        }
+        return socket
+    }
+
+    private fun isLoopbackHost(host: String): Boolean {
+        val normalized = host.trim().lowercase().removeSurrounding("[", "]")
+        return normalized == "localhost" || normalized == "::1" || normalized.startsWith("127.")
     }
 
     protected fun log(level: String, message: String) {

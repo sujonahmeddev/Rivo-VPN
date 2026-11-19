@@ -13,8 +13,12 @@ import app.rivo.vpn.core.model.Protocol
  * honest error — never a simulated success.
  *
  * [protectSocket] must route a socket outside the VPN interface (VpnService.protect)
- * to prevent routing loops. The VPN service passes its own protect() implementation;
- * unit tests pass { true }.
+ * to prevent routing loops. The VPN service passes its own protect() implementation
+ * and establishes the TUN *before* connecting the engine, so protect() always runs
+ * against a live VPN interface. Engines fail closed: if protect() returns false (or
+ * no protector was installed for a non-loopback destination) the socket is closed
+ * and connect() fails — an engine socket is never silently used unprotected.
+ * Unit tests pass { true }.
  */
 object EngineFactory {
 

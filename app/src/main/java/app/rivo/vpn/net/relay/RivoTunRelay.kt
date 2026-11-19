@@ -46,8 +46,8 @@ class RivoTunRelay(
     private val engine: TunnelEngine,
     private val dnsServer: String,
     val stats: RelayStats,
-    protectSocket: (Socket) -> Unit,
-    protectDatagramSocket: (DatagramSocket) -> Unit
+    protectSocket: (Socket) -> Boolean,
+    protectDatagramSocket: (DatagramSocket) -> Boolean
 ) {
     private val tunnelMtu = 1500
     private val maxPayload = tunnelMtu - 40

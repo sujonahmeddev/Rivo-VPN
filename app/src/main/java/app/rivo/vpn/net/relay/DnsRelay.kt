@@ -16,7 +16,7 @@ import java.util.concurrent.atomic.AtomicInteger
  */
 class DnsRelay(
     private val dnsServer: String,
-    private val protectDatagramSocket: (DatagramSocket) -> Unit,
+    private val protectDatagramSocket: (DatagramSocket) -> Boolean,
     private val injectPacket: (ByteArray) -> Unit
 ) {
     private val dnsIp: InetAddress = runCatching { InetAddress.getByName(dnsServer.trim()) }
