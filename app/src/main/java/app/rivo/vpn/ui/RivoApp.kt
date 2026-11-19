@@ -47,6 +47,7 @@ import app.rivo.vpn.ui.screens.export.ExportScreen
 import app.rivo.vpn.ui.screens.history.HistoryScreen
 import app.rivo.vpn.ui.screens.home.HomeScreen
 import app.rivo.vpn.ui.screens.logs.LogsScreen
+import app.rivo.vpn.ui.screens.perapp.PerAppScreen
 import app.rivo.vpn.ui.screens.qr.QrScanScreen
 import app.rivo.vpn.ui.screens.settings.SettingsScreen
 import app.rivo.vpn.ui.screens.tools.ToolsScreen
@@ -165,6 +166,7 @@ fun RivoApp() {
                         onOpenAbout = { navController.navigate(Routes.ABOUT) },
                         onOpenLogs = { navController.navigate(Routes.LOGS) },
                         onOpenSubscriptions = { navController.navigate(Routes.SUBSCRIPTIONS) },
+                        onOpenPerApp = { navController.navigate(Routes.PER_APP) },
                         onBackup = { navController.navigate(Routes.export("all")) },
                         onRestore = { importLauncher.launch(arrayOf("*/*")) },
                         onClearHistory = {}
@@ -194,6 +196,7 @@ fun RivoApp() {
                 }
                 composable(Routes.ABOUT) { AboutScreen(onBack = { navController.popBackStack() }) }
                 composable(Routes.QR) { QrScanScreen(onBack = { navController.popBackStack() }) }
+                composable(Routes.PER_APP) { PerAppScreen(onBack = { navController.popBackStack() }) }
                 composable(Routes.SUBSCRIPTIONS) {
                     app.rivo.vpn.ui.screens.subscriptions.SubscriptionsScreen(onBack = { navController.popBackStack() })
                 }

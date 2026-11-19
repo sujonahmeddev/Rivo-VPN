@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Animation
 import androidx.compose.material.icons.filled.AutoMode
+import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.DeleteSweep
@@ -74,6 +75,7 @@ fun SettingsScreen(
     onOpenAbout: () -> Unit,
     onOpenLogs: () -> Unit,
     onOpenSubscriptions: () -> Unit,
+    onOpenPerApp: () -> Unit,
     onBackup: () -> Unit,
     onRestore: () -> Unit,
     onClearHistory: () -> Unit
@@ -131,6 +133,18 @@ fun SettingsScreen(
                 NavRow(Icons.Filled.Speed, "MTU", "Tunnel MTU: ${settings.mtu} bytes") { dialog = SettingsDialog.MTU }
                 RowDivider()
                 NavRow(Icons.Filled.Timer, "Connect timeout", "Engine handshake timeout: ${settings.connectTimeoutSeconds}s") { dialog = SettingsDialog.TIMEOUT }
+                RowDivider()
+                NavRow(
+                    Icons.Filled.Apps,
+                    "Per-app routing",
+                    if (settings.perAppEnabled) {
+                        val mode = if (settings.perAppMode == "include") "Only" else "Exclude"
+                        "$mode selected · ${settings.perAppPackages.size} app(s) — applies on next connect"
+                    } else {
+                        "All traffic uses the tunnel — tap to choose apps to exclude or include"
+                    },
+                    onOpenPerApp
+                )
             }
         }
 

@@ -14,6 +14,7 @@ object Routes {
     const val QR = "qr"
     const val DNSTT_SSH = "dnstt-ssh"
     const val SUBSCRIPTIONS = "subscriptions"
+    const val PER_APP = "per-app"
     const val COLLECTION_DETAIL = "collection/{collectionId}"
     const val EXPORT = "export/{target}"
     const val TOOL = "tool/{toolId}"
