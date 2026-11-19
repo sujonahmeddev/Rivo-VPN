@@ -3,7 +3,9 @@ package app.rivo.vpn.core.security
 import app.rivo.vpn.core.model.Protocol
 import app.rivo.vpn.core.model.VpnConfig
 import app.rivo.vpn.engine.EngineFactory
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
