@@ -105,6 +105,7 @@ fun RivoApp() {
             "qr" -> navController.navigate(Routes.QR)
             "collection" -> newCollectionVisible = true
             "clipboard" -> handleClipboardImport(context, graph) { message -> snackbar(message) }
+            "dnstt" -> navController.navigate(Routes.DNSTT_SSH)
         }
     }
 
@@ -181,6 +182,15 @@ fun RivoApp() {
                 }
                 composable(Routes.ABOUT) { AboutScreen(onBack = { navController.popBackStack() }) }
                 composable(Routes.QR) { QrScanScreen(onBack = { navController.popBackStack() }) }
+                composable(Routes.DNSTT_SSH) {
+                    app.rivo.vpn.ui.screens.dnstt.DnsttSshScreen(
+                        onCancel = { navController.popBackStack() },
+                        onSaved = {
+                            navController.popBackStack()
+                            snackbar("DNSTT + SSH configuration saved")
+                        }
+                    )
+                }
                 composable(
                     Routes.EXPORT,
                     arguments = listOf(navArgument("target") { type = NavType.StringType })

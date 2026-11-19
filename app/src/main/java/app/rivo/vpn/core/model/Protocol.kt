@@ -20,7 +20,7 @@ enum class Protocol(
     SSH("SSH", true, "Built-in JSch engine", "Tunnel"),
     SSL_TLS("SSL/TLS", false, "Requires an external TLS tunnel engine (see docs/ENGINES.md)", "Tunnel"),
     SLOWDNS("SlowDNS", false, "Requires the SlowDNS engine binary (see docs/ENGINES.md)", "DNS Tunnel"),
-    DNSTT("DNSTT", false, "Requires the dnstt engine binary (see docs/ENGINES.md)", "DNS Tunnel"),
+    DNSTT("DNSTT + SSH", true, "Built-in: source-built dnstt client (pinned commit) forwarding SSH — see docs/ENGINES.md", "DNS Tunnel"),
     VMESS("VMess", true, "Built-in via Xray-core", "V2Ray"),
     VLESS("VLESS", true, "Built-in via Xray-core", "V2Ray"),
     TROJAN("Trojan", true, "Built-in via Xray-core", "V2Ray"),

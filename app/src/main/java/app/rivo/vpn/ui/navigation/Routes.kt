@@ -12,6 +12,7 @@ object Routes {
     const val COLLECTIONS = "collections"
     const val ABOUT = "about"
     const val QR = "qr"
+    const val DNSTT_SSH = "dnstt-ssh"
     const val COLLECTION_DETAIL = "collection/{collectionId}"
     const val EXPORT = "export/{target}"
     const val TOOL = "tool/{toolId}"

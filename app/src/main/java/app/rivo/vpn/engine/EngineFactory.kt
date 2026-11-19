@@ -8,7 +8,7 @@ import app.rivo.vpn.core.model.Protocol
  * Bundled and genuinely functional in this build:
  *   SSH · SSH+TLS · SSH+WebSocket · HTTP Proxy · SOCKS Proxy ·
  *   VMess · VLESS · Trojan · Shadowsocks · Shadowsocks 2022 · WireGuard (via Xray-core) ·
- *   Xray JSON (RAW)
+ *   Xray JSON (RAW) · DNSTT + SSH (source-built dnstt client + JSch)
  * Everything else creates a validating engine whose connect() fails with an explicit,
  * honest error — never a simulated success.
  *
@@ -34,7 +34,8 @@ object EngineFactory {
         Protocol.SHADOWSOCKSR -> ShadowsocksREngine()
         Protocol.HYSTERIA2 -> Hysteria2Engine()
         Protocol.OPENVPN -> OpenVpnEngine()
-        Protocol.SLOWDNS, Protocol.DNSTT -> DnsTunnelEngine(protocol)
+        Protocol.DNSTT -> app.rivo.vpn.engine.dnstt.DnsSshEngine()
+        Protocol.SLOWDNS -> DnsTunnelEngine(protocol)
     }.also { engine -> engine.attachProtector(protectSocket) }
 }
 

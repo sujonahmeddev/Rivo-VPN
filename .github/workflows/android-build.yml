@@ -49,6 +49,32 @@ jobs:
           key: rivo-libv2ray-v26.11.9-${{ hashFiles('.github/workflows/android-build.yml') }}
           restore-keys: rivo-libv2ray-v26.11.9-
 
+      - name: Set up Go (for the source-built dnstt client)
+        uses: actions/setup-go@v5
+        with:
+          go-version: "stable"
+          cache: false
+
+      - name: Build dnstt tunnel client from pinned public-domain source
+        env:
+          DNSTT_COMMIT: "b2e9bbc2d95a91a265dc43191c673085243040ce"
+          DNSTT_TARBALL_SHA256: "bfaf91995ba3b387660394c27340917dbfd5b2ca22e8fbd10250519b7a64e374"
+        run: |
+          set -e
+          DEST=app/src/main/jniLibs
+          rm -rf "$DEST" && mkdir -p "$DEST/arm64-v8a" "$DEST/armeabi-v7a" "$DEST/x86_64"
+          curl -fL --retry 3 --retry-delay 5 -o /tmp/dnstt.tar.gz "https://codeload.github.com/samanajd2/dnstt/tar.gz/$DNSTT_COMMIT"
+          ACTUAL=$(sha256sum /tmp/dnstt.tar.gz | awk '{print $1}')
+          echo "::notice::dnstt source tarball sha256=$ACTUAL"
+          test "$ACTUAL" = "$DNSTT_TARBALL_SHA256" || { echo "::error::dnstt source tarball sha256 mismatch"; exit 1; }
+          tar -xzf /tmp/dnstt.tar.gz -C /tmp
+          cd "/tmp/dnstt-$DNSTT_COMMIT"
+          echo "dnstt client version info:" && grep -E '^go ' go.mod
+          GOOS=android GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/$DEST/arm64-v8a/libdnsttclient.so" ./dnstt-client
+          GOOS=android GOARCH=arm GOARM=7 CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/$DEST/armeabi-v7a/libdnsttclient.so" ./dnstt-client
+          GOOS=android GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/$DEST/x86_64/libdnsttclient.so" ./dnstt-client
+          ls -la "$GITHUB_WORKSPACE/$DEST"/*
+
       - name: Fetch Xray engine binary (pinned release, checksum-verified)
         env:
           LIBV2RAY_AAR_SHA256: "cdfef146218233a31a8b52c8b1016557730d3b63fc121d4c84cacea50e669155"
@@ -98,6 +124,15 @@ jobs:
 
       - name: Assemble debug APK
         run: ./gradlew :app:assembleDebug --stacktrace --no-daemon --console=plain
+
+      - name: Verify APK contains native engine payloads
+        run: |
+          set -e
+          APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          echo "checking $APK"
+          unzip -l "$APK" | grep -E 'lib/(arm64-v8a|armeabi-v7a|x86_64)/libdnsttclient\.so' || { echo "::error::dnstt native client missing from APK"; exit 1; }
+          unzip -l "$APK" | grep -E 'lib/.*/lib(gojni|v2ray)\.so' || { echo "::error::xray native runtime (libgojni.so / libv2ray.so) missing from APK"; exit 1; }
+          echo "native engine payloads present"
 
       - name: Checksum debug APK
         run: |

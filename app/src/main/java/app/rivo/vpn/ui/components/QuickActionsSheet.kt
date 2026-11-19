@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
@@ -42,7 +43,8 @@ val QUICK_ACTIONS = listOf(
     QuickAction("custom", "Custom", Icons.Filled.Tune),
     QuickAction("qr", "QR Code", Icons.Filled.QrCodeScanner),
     QuickAction("collection", "New Collection", Icons.Filled.CreateNewFolder),
-    QuickAction("clipboard", "Clipboard", Icons.Filled.ContentPaste)
+    QuickAction("clipboard", "Clipboard", Icons.Filled.ContentPaste),
+    QuickAction("dnstt", "DNSTT + SSH", Icons.Filled.Dns)
 )
 
 /**
