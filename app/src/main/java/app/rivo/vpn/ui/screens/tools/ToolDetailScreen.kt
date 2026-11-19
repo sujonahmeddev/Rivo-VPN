@@ -63,7 +63,7 @@ import app.rivo.vpn.net.tools.TcpPing
 import app.rivo.vpn.net.tools.TlsInspector
 import app.rivo.vpn.net.tools.Traceroute
 import app.rivo.vpn.ui.components.GlassCard
-import app.rivo.vpn.ui.components.RivoDivider
+import app.rivo.vpn.ui.theme.RivoDivider
 import app.rivo.vpn.ui.theme.RivoColors
 import kotlinx.coroutines.launch
 

@@ -69,7 +69,7 @@ import app.rivo.vpn.data.db.HistoryEntity
 import app.rivo.vpn.ui.components.GlassCard
 import app.rivo.vpn.ui.components.GlowingRingButton
 import app.rivo.vpn.ui.components.ProtocolBadge
-import app.rivo.vpn.ui.components.RivoDivider
+import app.rivo.vpn.ui.theme.RivoDivider
 import app.rivo.vpn.ui.components.SpeedGraph
 import app.rivo.vpn.ui.components.StatusDot
 import app.rivo.vpn.ui.components.DetailRow

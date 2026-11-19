@@ -59,7 +59,7 @@ import app.rivo.vpn.core.security.DeviceTokenCodec
 import app.rivo.vpn.core.model.VpnConfig
 import app.rivo.vpn.ui.components.GlassCard
 import app.rivo.vpn.ui.components.ProtocolBadge
-import app.rivo.vpn.ui.components.RivoSectionLabel
+import app.rivo.vpn.ui.theme.RivoSectionLabel
 import app.rivo.vpn.ui.imports.ImportProcessor
 import app.rivo.vpn.ui.theme.RivoColors
 import kotlinx.coroutines.Dispatchers
