@@ -16,7 +16,7 @@ abstract class BaseTunnelEngine(override val protocol: Protocol) : TunnelEngine 
     @Volatile protected var protector: ((Socket) -> Boolean)? = null
     @Volatile protected var config: VpnConfig? = null
 
-    protected val logs = mutableListOf<EngineLogEntry>()
+    protected val logBuffer = mutableListOf<EngineLogEntry>()
     protected val stateLock = Any()
     protected var state: EngineState = EngineState.IDLE
     protected var stateDetail: String? = null
@@ -44,9 +44,9 @@ abstract class BaseTunnelEngine(override val protocol: Protocol) : TunnelEngine 
     }
 
     protected fun log(level: String, message: String) {
-        synchronized(logs) {
-            logs.add(EngineLogEntry(System.currentTimeMillis(), level, Redactor.safe(message)))
-            if (logs.size > 200) logs.removeAt(0)
+        synchronized(logBuffer) {
+            logBuffer.add(EngineLogEntry(System.currentTimeMillis(), level, Redactor.safe(message)))
+            if (logBuffer.size > 200) logBuffer.removeAt(0)
         }
     }
 
@@ -66,7 +66,7 @@ abstract class BaseTunnelEngine(override val protocol: Protocol) : TunnelEngine 
         sessionStartedAt = sessionStartedAt
     )
 
-    override fun getLogs(): List<EngineLogEntry> = synchronized(logs) { logs.toList() }
+    override fun getLogs(): List<EngineLogEntry> = synchronized(logBuffer) { logBuffer.toList() }
 
     override fun cleanup() {
         setState(EngineState.CLOSED)
