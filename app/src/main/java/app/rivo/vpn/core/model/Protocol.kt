@@ -21,15 +21,20 @@ enum class Protocol(
     SSL_TLS("SSL/TLS", false, "Requires an external TLS tunnel engine (see docs/ENGINES.md)", "Tunnel"),
     SLOWDNS("SlowDNS", false, "Requires the SlowDNS engine binary (see docs/ENGINES.md)", "DNS Tunnel"),
     DNSTT("DNSTT", false, "Requires the dnstt engine binary (see docs/ENGINES.md)", "DNS Tunnel"),
-    VMESS("VMess", false, "Requires the Xray-core engine (see docs/ENGINES.md)", "V2Ray"),
-    VLESS("VLESS", false, "Requires the Xray-core engine (see docs/ENGINES.md)", "V2Ray"),
-    TROJAN("Trojan", false, "Requires the Xray-core engine (see docs/ENGINES.md)", "V2Ray"),
-    SHADOWSOCKS("Shadowsocks", false, "Requires the Xray-core engine (see docs/ENGINES.md)", "Shadowsocks"),
+    VMESS("VMess", true, "Built-in via Xray-core", "V2Ray"),
+    VLESS("VLESS", true, "Built-in via Xray-core", "V2Ray"),
+    TROJAN("Trojan", true, "Built-in via Xray-core", "V2Ray"),
+    SHADOWSOCKS("Shadowsocks", true, "Built-in via Xray-core", "Shadowsocks"),
     SHADOWSOCKSR("ShadowsocksR", false, "Requires the ShadowsocksR engine (see docs/ENGINES.md)", "Shadowsocks"),
-    WIREGUARD("WireGuard", false, "Requires wireguard-go (see docs/ENGINES.md)", "VPN"),
+    WIREGUARD("WireGuard", true, "Built-in via Xray-core (wireguard outbound)", "VPN"),
     OPENVPN("OpenVPN", false, "Requires the OpenVPN engine (see docs/ENGINES.md)", "VPN"),
     HTTP_PROXY("HTTP Proxy", true, "Built-in HTTP CONNECT engine", "Proxy"),
-    SOCKS_PROXY("SOCKS Proxy", true, "Built-in SOCKS4/SOCKS5 engine", "Proxy");
+    SOCKS_PROXY("SOCKS Proxy", true, "Built-in SOCKS4/SOCKS5 engine", "Proxy"),
+    SHADOWSOCKS_2022("Shadowsocks 2022", true, "Built-in via Xray-core (2022-blake3 AEAD)", "Shadowsocks"),
+    RAW_XRAY("Xray JSON (RAW)", true, "Built-in Xray-core engine — full JSON configuration", "V2Ray"),
+    HYSTERIA2("Hysteria2", false, "Requires the Hysteria2 runtime — not bundled (see docs/ENGINES.md)", "Hysteria"),
+    SSH_SSL("SSH + TLS", true, "Built-in: JSch over a system TLS socket (SNI + cert verification)", "Tunnel"),
+    SSH_WS("SSH + WebSocket", true, "Built-in: JSch over an RFC 6455 WebSocket transport", "Tunnel");
 
     companion object {
         val allCategories: List<String> get() = entries.map { it.category }.distinct()

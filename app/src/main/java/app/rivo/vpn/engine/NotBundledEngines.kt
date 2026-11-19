@@ -46,63 +46,51 @@ abstract class NotBundledEngine(
     }
 }
 
-class XrayEngine(protocol: Protocol) : NotBundledEngine(protocol, "Xray-core", "docs/ENGINES.md#xray-core") {
+class ShadowsocksREngine : NotBundledEngine(Protocol.SHADOWSOCKSR, "ShadowsocksR", "docs/ENGINES.md#shadowsocksr") {
+    private val methods = setOf(
+        "aes-256-cfb", "aes-192-cfb", "aes-128-cfb",
+        "aes-256-cfb1", "aes-192-cfb1", "aes-128-cfb1",
+        "aes-256-cfb8", "aes-192-cfb8", "aes-128-cfb8",
+        "aes-256-cfb-none", "aes-192-cfb-none", "aes-128-cfb-none",
+        "chacha20", "chacha20-ietf", "salsa20", "rc4-md5", "rc4-md5-6",
+        "chacha20-ietf-poly1305", "xchacha20-ietf-poly1305", "none"
+    )
+    private val protocols = setOf(
+        "origin", "verify_sha1", "auth_sha1_v4", "auth_aes128_md5", "auth_aes128_sha1",
+        "auth_chain_a", "auth_chain_b", "auth_chain_c", "auth_chain_d", "auth_chain_e",
+        "auth_chain_f", "auth_chain_g", "auth_chain_h", "auth_chain_i", "auth_chain_x"
+    )
+    private val obfs = setOf(
+        "plain", "http_simple", "http_post", "random_head", "tls1.2_ticket_auth", "tls1.2_ticket_fastauth"
+    )
+
     override fun validateExtras(config: VpnConfig): List<String> {
         val errors = mutableListOf<String>()
-        when (protocol) {
-            Protocol.VMESS -> if (config.extras["uuid"].isNullOrBlank()) errors += "VMess requires a uuid"
-            Protocol.VLESS -> if (config.extras["uuid"].isNullOrBlank()) errors += "VLESS requires a uuid"
-            Protocol.TROJAN -> if (config.password.isBlank()) errors += "Trojan requires a password"
-            Protocol.SHADOWSOCKS -> {
-                if (config.password.isBlank()) errors += "Shadowsocks requires a password"
-                if (config.extras["method"].isNullOrBlank()) errors += "Shadowsocks requires an encryption method (e.g. aes-256-gcm)"
-            }
-            Protocol.SHADOWSOCKSR -> {
-                if (config.password.isBlank()) errors += "ShadowsocksR requires a password"
-                if (config.extras["method"].isNullOrBlank()) errors += "ShadowsocksR requires a method"
-            }
-            else -> Unit
-        }
-        val network = config.extras["network"] ?: "tcp"
-        if (network !in listOf("tcp", "ws", "grpc", "httpupgrade", "http", "kcp")) {
-            errors += "network must be one of tcp, ws, grpc, httpupgrade, http, kcp"
-        }
-        if (network == "ws" && config.extras["wsPath"].isNullOrBlank()) {
-            // Not fatal — many servers accept the default "/" path
-        }
-        config.extras["sni"]?.let { if (it.length > 253) errors += "SNI is too long" }
+        if (config.password.isBlank()) errors += "ShadowsocksR requires a password"
+        val method = config.extras["method"]?.trim()?.lowercase().orEmpty()
+        if (method.isBlank()) errors += "ShadowsocksR requires an encryption method"
+        else if (method !in methods) errors += "Unknown ShadowsocksR encryption method: $method"
+        val protocol = config.extras["protocol"]?.trim()?.lowercase().orEmpty()
+        if (protocol.isBlank()) errors += "ShadowsocksR requires a protocol (e.g. auth_aes128_md5)"
+        else if (protocol !in protocols) errors += "Unknown ShadowsocksR protocol: $protocol"
+        val obfuscation = config.extras["obfs"]?.trim()?.lowercase().orEmpty()
+        if (obfuscation.isBlank()) errors += "ShadowsocksR requires an obfuscation (e.g. tls1.2_ticket_auth)"
+        else if (obfuscation !in obfs) errors += "Unknown ShadowsocksR obfuscation: $obfuscation"
         return errors
     }
 }
 
-class WireGuardEngine : NotBundledEngine(Protocol.WIREGUARD, "wireguard-go", "docs/ENGINES.md#wireguard") {
+class Hysteria2Engine : NotBundledEngine(Protocol.HYSTERIA2, "Hysteria2", "docs/ENGINES.md#hysteria2") {
     override fun validateExtras(config: VpnConfig): List<String> {
         val errors = mutableListOf<String>()
-        val privateKey = config.extras["privateKey"]
-        if (privateKey.isNullOrBlank()) {
-            errors += "WireGuard requires a private key"
-        } else if (!isBase64Key(privateKey, 32)) {
-            errors += "WireGuard private key must be 32 bytes, base64-encoded"
+        if (config.password.isBlank() && config.extras["authPassword"].isNullOrBlank()) {
+            errors += "Hysteria2 requires an authentication password"
         }
-        val peerKey = config.extras["peerPublicKey"]
-        if (peerKey.isNullOrBlank()) errors += "WireGuard requires a peer public key"
-        else if (!isBase64Key(peerKey, 32)) errors += "WireGuard peer public key must be 32 bytes, base64-encoded"
-        config.extras["allowedIps"]?.let { allowed ->
-            allowed.split(',').map { it.trim() }.filter { it.isNotEmpty() }.forEach { cidr ->
-                if (!cidr.matches(Regex("^(\\d{1,3}\\.){3}\\d{1,3}/\\d{1,2}$|^[0-9a-fA-F:]+/\\d{1,3}$"))) {
-                    errors += "Allowed IP entry is not a valid CIDR: $cidr"
-                }
-            }
-        }
-        config.extras["mtu"]?.toIntOrNull()?.let { if (it !in 576..9000) errors += "MTU must be between 576 and 9000" }
+        config.extras["sni"]?.let { if (it.isBlank()) errors += "SNI must not be blank when set" }
+        config.extras["obfsPassword"]?.let { if (it.isBlank()) errors += "Obfuscation password must not be blank when set" }
+        config.extras["upMbps"]?.toIntOrNull()?.let { if (it !in 1..10000) errors += "upMbps must be between 1 and 10000" }
+        config.extras["downMbps"]?.toIntOrNull()?.let { if (it !in 1..10000) errors += "downMbps must be between 1 and 10000" }
         return errors
-    }
-
-    private fun isBase64Key(value: String, expectedBytes: Int): Boolean {
-        return runCatching {
-            val decoded = app.rivo.vpn.core.security.Base64Codec.decode(value.trim())
-            decoded.size == expectedBytes
-        }.getOrDefault(false)
     }
 }
 

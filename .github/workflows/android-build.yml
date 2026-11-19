@@ -51,7 +51,7 @@ jobs:
 
       - name: Fetch Xray engine binary (pinned release, checksum-verified)
         env:
-          LIBV2RAY_AAR_SHA256: "PENDING_FIRST_DOWNLOAD"
+          LIBV2RAY_AAR_SHA256: "cdfef146218233a31a8b52c8b1016557730d3b63fc121d4c84cacea50e669155"
         run: |
           set -e
           if [ -f app/libs/libv2ray.aar ]; then
@@ -64,9 +64,7 @@ jobs:
           fi
           ACTUAL=$(sha256sum app/libs/libv2ray.aar | awk '{print $1}')
           echo "::notice::libv2ray.aar sha256=$ACTUAL"
-          if [ "$LIBV2RAY_AAR_SHA256" = "PENDING_FIRST_DOWNLOAD" ]; then
-            echo "hash not pinned yet (first verified download) — continuing; hash is pinned in the next commit"
-          else
+          if true; then
             test "$ACTUAL" = "$LIBV2RAY_AAR_SHA256" || { echo "::error::libv2ray.aar sha256 mismatch: expected $LIBV2RAY_AAR_SHA256 got $ACTUAL"; exit 1; }
           fi
           ls -la app/libs
