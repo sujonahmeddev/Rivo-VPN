@@ -40,7 +40,7 @@ object DeviceTokenCodec {
 
     /** Normalize user input (case-insensitive, tolerant of spaces). Returns null when invalid. */
     fun normalize(token: String): String? {
-        val cleaned = token.trim().uppercase().replace(Regex("\\s+"), "")
+        val cleaned = token.trim().uppercase().replace(Regex("[-\\s]+"), "-")
         return if (TOKEN_REGEX.matches(cleaned)) cleaned else null
     }
 
