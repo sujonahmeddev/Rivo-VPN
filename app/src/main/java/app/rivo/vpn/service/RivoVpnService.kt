@@ -89,10 +89,10 @@ class RivoVpnService : VpnService() {
 
     // ------------------------------------------------------------ connect
 
-    private fun connect(configId: String) {
+    private fun connect(configId: String, isReconnect: Boolean = false) {
         reconnectJob = serviceScope.launch {
             intentionallyStopped = false
-            VpnState.status.value = ConnectionStatus.CONNECTING
+            VpnState.status.value = if (isReconnect) ConnectionStatus.RECONNECTING else ConnectionStatus.CONNECTING
             VpnState.errorMessage.value = null
             VpnState.publicIp.value = null
             VpnState.pingMs.value = null
@@ -239,6 +239,7 @@ class RivoVpnService : VpnService() {
 
     private fun disconnectAndStop(result: SessionResult) {
         serviceScope.launch {
+            VpnState.status.value = ConnectionStatus.DISCONNECTING
             reconnectJob?.cancel()
             reconnectJob = null
             val config = currentConfig
@@ -302,7 +303,7 @@ class RivoVpnService : VpnService() {
 
             currentConfig = null
             sessionStartedAt = 0L
-            VpnState.status.value = ConnectionStatus.ERROR
+            VpnState.status.value = ConnectionStatus.FAILED
             VpnState.errorMessage.value = message
             VpnState.sessionStartedAt.value = null
             VpnState.speedDown.value = 0
@@ -326,7 +327,7 @@ class RivoVpnService : VpnService() {
 
             override fun onAvailable(network: Network) {
                 // If we failed solely due to network loss and auto-reconnect is on, retry.
-                if (VpnState.status.value == ConnectionStatus.ERROR) scheduleReconnectIfEnabled()
+                if (VpnState.status.value == ConnectionStatus.FAILED) scheduleReconnectIfEnabled()
             }
         }
         try {
@@ -339,7 +340,7 @@ class RivoVpnService : VpnService() {
     private fun scheduleReconnectIfEnabled() {
         if (intentionallyStopped) return
         val configId = VpnState.activeConfigId.value ?: return
-        if (VpnState.status.value != ConnectionStatus.CONNECTED && VpnState.status.value != ConnectionStatus.ERROR) return
+        if (VpnState.status.value != ConnectionStatus.CONNECTED && VpnState.status.value != ConnectionStatus.FAILED) return
         serviceScope.launch {
             val settings = graph.preferences.settings.first()
             if (!settings.autoReconnect) return@launch
@@ -358,8 +359,8 @@ class RivoVpnService : VpnService() {
             val eng = engine
             engine = null
             try { eng?.let { withTimeoutOrNull(1500) { it.disconnect() }; it.cleanup() } } catch (_: Exception) {}
-            VpnState.status.value = ConnectionStatus.DISCONNECTED
-            connect(configId)
+            VpnState.status.value = ConnectionStatus.RECONNECTING
+            connect(configId, isReconnect = true)
         }
     }
 

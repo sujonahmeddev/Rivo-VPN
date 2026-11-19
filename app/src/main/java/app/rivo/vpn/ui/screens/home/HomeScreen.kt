@@ -117,7 +117,7 @@ fun HomeScreen(
     val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { /* granted or not, service shows what it can */ }
 
     fun toggleConnection() {
-        if (status == ConnectionStatus.CONNECTED || status == ConnectionStatus.CONNECTING) {
+        if (status == ConnectionStatus.CONNECTED || status == ConnectionStatus.CONNECTING || status == ConnectionStatus.RECONNECTING) {
             vm.disconnect(context)
             return
         }
@@ -142,7 +142,9 @@ fun HomeScreen(
         ConnectionStatus.DISCONNECTED -> RivoColors.SecondaryText
         ConnectionStatus.CONNECTING -> RivoColors.PrimaryPurple
         ConnectionStatus.CONNECTED -> RivoColors.Success
-        ConnectionStatus.ERROR -> RivoColors.Error
+        ConnectionStatus.RECONNECTING -> RivoColors.Warning
+        ConnectionStatus.DISCONNECTING -> RivoColors.SecondaryText
+        ConnectionStatus.FAILED -> RivoColors.Error
     }
 
     Column(
@@ -173,7 +175,7 @@ fun HomeScreen(
             IconButton(onClick = onOpenNotifications) {
                 Box {
                     Icon(Icons.Filled.Notifications, contentDescription = "Notifications", tint = RivoColors.PrimaryText)
-                    if (status == ConnectionStatus.ERROR) {
+                    if (status == ConnectionStatus.FAILED) {
                         Box(Modifier.align(Alignment.TopEnd).size(9.dp).clip(CircleShape).background(RivoColors.Error))
                     }
                 }
@@ -184,7 +186,7 @@ fun HomeScreen(
         }
 
         // ------------------------------------------------ error banner
-        if (status == ConnectionStatus.ERROR && errorMessage != null) {
+        if (status == ConnectionStatus.FAILED && errorMessage != null) {
             Spacer(Modifier.size(14.dp))
             Row(
                 modifier = Modifier
@@ -218,7 +220,9 @@ fun HomeScreen(
                             ConnectionStatus.DISCONNECTED -> "Disconnected"
                             ConnectionStatus.CONNECTING -> "Establishing tunnel…"
                             ConnectionStatus.CONNECTED -> "Protected connection"
-                            ConnectionStatus.ERROR -> "Connection failed"
+                            ConnectionStatus.RECONNECTING -> "Reconnecting…"
+                            ConnectionStatus.DISCONNECTING -> "Disconnecting…"
+                            ConnectionStatus.FAILED -> "Connection failed"
                         },
                         style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = RivoColors.PrimaryText
                     )
@@ -226,7 +230,9 @@ fun HomeScreen(
                         when (status) {
                             ConnectionStatus.CONNECTED -> activeHost ?: selectedConfig?.endpointSummary() ?: "—"
                             ConnectionStatus.CONNECTING -> "Authenticating and negotiating keys"
-                            ConnectionStatus.ERROR -> "Tap the ring to try again"
+                            ConnectionStatus.RECONNECTING -> "Network changed — rebuilding the tunnel"
+                            ConnectionStatus.DISCONNECTING -> "Closing sessions and flushing state"
+                            ConnectionStatus.FAILED -> "Tap the ring to try again"
                             else -> "Tap the ring to connect"
                         },
                         style = MaterialTheme.typography.labelSmall, color = RivoColors.SecondaryText,

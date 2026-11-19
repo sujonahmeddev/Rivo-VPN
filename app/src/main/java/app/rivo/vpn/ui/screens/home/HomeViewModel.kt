@@ -61,8 +61,8 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
                 if (now == ConnectionStatus.CONNECTED) {
                     val combined = VpnState.speedDown.value + VpnState.speedUp.value
                     _graphSamples.value = (_graphSamples.value + combined).takeLast(60)
-                } else if (now == ConnectionStatus.DISCONNECTED) {
-                    if (_graphSamples.value.isNotEmpty()) _graphSamples.value = emptyList()
+                } else if (now != ConnectionStatus.CONNECTED && now != ConnectionStatus.CONNECTING && _graphSamples.value.isNotEmpty()) {
+                    _graphSamples.value = emptyList()
                 }
             }
         }
@@ -82,7 +82,7 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
                     ipFetchedForSession = true
                     val info = withContext(Dispatchers.IO) { runCatching { IpLookup.lookup() }.getOrNull() }
                     VpnState.publicIp.value = info?.ip ?: "Unavailable"
-                } else if (current == ConnectionStatus.DISCONNECTED) {
+                } else if (current == ConnectionStatus.DISCONNECTED || current == ConnectionStatus.FAILED) {
                     ipFetchedForSession = false
                 }
             }
@@ -100,7 +100,7 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
             val config = _selectedConfig.value
             if (config == null) {
                 VpnState.errorMessage.value = "No configuration selected. Import a .rivo file or create one in Configs."
-                VpnState.status.value = ConnectionStatus.ERROR
+                VpnState.status.value = ConnectionStatus.FAILED
                 return@launch
             }
             val intent = Intent(context, RivoVpnService::class.java)
@@ -117,7 +117,7 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
 
     fun clearError() {
         VpnState.errorMessage.value = null
-        if (VpnState.status.value == ConnectionStatus.ERROR) {
+        if (VpnState.status.value == ConnectionStatus.FAILED) {
             VpnState.status.value = ConnectionStatus.DISCONNECTED
         }
     }

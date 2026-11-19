@@ -5,7 +5,9 @@ enum class ConnectionStatus {
     DISCONNECTED,
     CONNECTING,
     CONNECTED,
-    ERROR
+    RECONNECTING,
+    DISCONNECTING,
+    FAILED
 }
 
 /** Result of a single history entry. */
