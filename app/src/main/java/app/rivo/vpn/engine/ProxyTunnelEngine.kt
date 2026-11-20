@@ -19,14 +19,41 @@ import java.net.SocketTimeoutException
  * Optional proxy chaining via extras:
  *   upstreamHost / upstreamPort / upstreamUsername / upstreamPassword (SOCKS5 only)
  */
-abstract class ProxyTunnelEngine(protocol: Protocol, private val socksVersion: SocksVersion) : BaseTunnelEngine(protocol) {
+abstract class ProxyTunnelEngine(protocol: Protocol, private val forcedVersion: SocksVersion? = null) : BaseTunnelEngine(protocol) {
 
     enum class SocksVersion { SOCKS4, SOCKS5, HTTP }
 
+    /**
+     * Effective wire protocol for [config]. HTTP and explicitly-forced engines are
+     * fixed; the SOCKS engine is config-driven via `extras["socksVersion"]`
+     * ("5" default, "4"/"4a" for SOCKS4(a)) so a saved configuration — not the
+     * engine class — decides which SOCKS dialect is spoken. Previously SOCKS4
+     * existed only as dead code: no configuration could ever select it.
+     */
+    protected fun versionFor(config: VpnConfig?): SocksVersion {
+        forcedVersion?.let { return it }
+        return when (config?.extras?.get("socksVersion")?.trim()?.lowercase()) {
+            "4", "4a", "socks4" -> SocksVersion.SOCKS4
+            else -> SocksVersion.SOCKS5
+        }
+    }
+
     override suspend fun validateConfiguration(config: VpnConfig): ValidationResult {
         val errors = validateHostAndPort(config).toMutableList()
-        if (socksVersion == SocksVersion.SOCKS4 && !config.username.isBlank() && config.password.isNotBlank()) {
-            // SOCKS4 userid is allowed, password is not part of the protocol
+        if (protocol == Protocol.SOCKS_PROXY) {
+            when (config.extras["socksVersion"]?.trim()?.lowercase()) {
+                null, "", "5", "socks5", "4", "4a", "socks4" -> Unit
+                else -> errors += "socksVersion must be 4 or 5"
+            }
+            // Cross-field rule: SOCKS4 has a userid field but no password concept
+            // (RFC 1928 auth exists only in SOCKS5). Refuse the combination instead
+            // of silently dropping the password.
+            if (versionFor(config) == SocksVersion.SOCKS4 && config.password.isNotBlank()) {
+                errors += "SOCKS4 does not support password authentication — clear the password or switch to SOCKS5"
+            }
+            if (versionFor(config) == SocksVersion.SOCKS4 && config.username.toByteArray(Charsets.US_ASCII).size > 255) {
+                errors += "SOCKS4 user ID is too long"
+            }
         }
         config.extras["upstreamPort"]?.toIntOrNull()?.let { if (it !in 1..65535) errors += "upstreamPort must be between 1 and 65535" }
         return if (errors.isEmpty()) ValidationResult.ok() else ValidationResult.fail(errors)
@@ -39,8 +66,9 @@ abstract class ProxyTunnelEngine(protocol: Protocol, private val socksVersion: S
 
         setState(EngineState.CONNECTING, "Contacting proxy ${config.host}:${config.port}")
         val started = System.currentTimeMillis()
+        val version = versionFor(config)
         try {
-            when (socksVersion) {
+            when (version) {
                 SocksVersion.SOCKS5 -> {
                     // Authenticate the session once so credentials are verified up-front.
                     val socket = openSocket(config.host, config.port, timeoutMs(config))
@@ -61,7 +89,7 @@ abstract class ProxyTunnelEngine(protocol: Protocol, private val socksVersion: S
             }
             sessionStartedAt = System.currentTimeMillis()
             setState(EngineState.READY, "Proxy reachable")
-            log("INFO", "Proxy transport ready (${socksVersion}) in ${System.currentTimeMillis() - started} ms")
+            log("INFO", "Proxy transport ready (${version}) in ${System.currentTimeMillis() - started} ms")
             ConnectionResult(true, latencyMs = System.currentTimeMillis() - started)
         } catch (e: SocketTimeoutException) {
             setState(EngineState.FAILED, e.message)
@@ -77,8 +105,18 @@ abstract class ProxyTunnelEngine(protocol: Protocol, private val socksVersion: S
     override suspend fun openStream(host: String, port: Int): TunnelStream = withContext(Dispatchers.IO) {
         val config = this@ProxyTunnelEngine.config ?: throw IllegalStateException("Engine not connected")
         val timeout = timeoutMs(config)
-        val socket = when (socksVersion) {
-            SocksVersion.SOCKS5 -> openChainedSocket(config, timeout).also { socks5Connect(it, host, port) }
+        val socket = when (versionFor(config)) {
+            SocksVersion.SOCKS5 -> openChainedSocket(config, timeout).also { chained ->
+                // RFC 1928: every new connection starts with the greeting/auth
+                // negotiation. openStream previously skipped it and sent CONNECT
+                // directly — the connect() probe greets on a throwaway socket, which
+                // masked the bug: any spec-compliant server waits for the greeting
+                // and the flow hung until timeout. With chaining, the upstream leg
+                // was already negotiated inside openChainedSocket; the target proxy
+                // still needs its own greeting here.
+                socks5Greeting(chained, config.username, config.password)
+                socks5Connect(chained, host, port)
+            }
             SocksVersion.SOCKS4 -> openChainedSocket(config, timeout).also { socks4Connect(it, host, port, config.username) }
             SocksVersion.HTTP -> openChainedSocket(config, timeout).also { httpConnect(it, host, port, config) }
         }
@@ -235,7 +273,10 @@ abstract class ProxyTunnelEngine(protocol: Protocol, private val socksVersion: S
     private fun buildSocks4Request(host: String, port: Int, user: ByteArray, isIpv4: Boolean, hostBytes: ByteArray): ByteArray {
         val ipPart = if (isIpv4) ByteArray(4) { idx -> host.split('.')[idx].toInt().and(0xFF).toByte() }
         else byteArrayOf(0, 0, 0, 1) // SOCKS4a: non-zero last octet signals domain follows
-        val size = 4 + 2 + 4 + user.size + 1 + (if (isIpv4) 0 else hostBytes.size + 1)
+        // Layout: VN(1) + CD(1) + port(2) + ip(4) + userid + NUL + [domain + NUL].
+        // (Was 4+2+4+… — two phantom bytes were appended to every request and
+        // echoed back as payload corruption; caught by the loopback wire test.)
+        val size = 2 + 2 + 4 + user.size + 1 + (if (isIpv4) 0 else hostBytes.size + 1)
         val buffer = ByteArray(size)
         var at = 0
         buffer[at++] = 0x04; buffer[at++] = 0x01 // version, CONNECT
@@ -313,5 +354,5 @@ abstract class ProxyTunnelEngine(protocol: Protocol, private val socksVersion: S
 }
 
 class HttpProxyEngine : ProxyTunnelEngine(Protocol.HTTP_PROXY, SocksVersion.HTTP)
-class SocksProxyEngine : ProxyTunnelEngine(Protocol.SOCKS_PROXY, SocksVersion.SOCKS5)
+class SocksProxyEngine : ProxyTunnelEngine(Protocol.SOCKS_PROXY)
 class Socks4ProxyEngine : ProxyTunnelEngine(Protocol.SOCKS_PROXY, SocksVersion.SOCKS4)

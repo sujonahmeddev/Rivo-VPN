@@ -1,6 +1,21 @@
 # RIVO VPN — Progress Checkpoint
 
-Last updated: 2026-11-19 (UTC) · Branch: `arena/3332ff3f-rivo-vpn` · Base: `492eb5d` (main, PR #2 merge)
+Last updated: 2026-11-20 (UTC) · Branch: `arena/e0af208c-rivo-vpn` · Base: `1905f58` (main, PR #3 merge)
+
+## 2026-11-20 protocol pass — COMPLETE
+- Full protocol/engine audit (`RIVO_PROTOCOL_AUDIT.md`, `RIVO_ENGINE_AUDIT.md`,
+  `RIVO_ENGINE_COMPATIBILITY.md`, `RIVO_PROTOCOL_IMPLEMENTATION.md`).
+- SOCKS4 made genuinely selectable end-to-end (BUG-002); loopback wire tests
+  added and caught two more critical bugs: BUG-005 (SOCKS5 openStream never
+  greeted) and BUG-006 (SOCKS4 request buffer oversized). All fixed.
+- Custom DNSTT form completed (BUG-003/004).
+- **Final CI run 44657290536 — PASS**: 77/77 unit tests (10 new wire tests),
+  debug+release assemble, native payload check, artifacts published.
+- SOCKS5/SOCKS4/HTTP are now ENGINE VERIFIED (loopback). Everything else
+  remains LOCALLY VALIDATED at best; FULLY VERIFIED: none (no device).
+- Next: device verification, SSH-server JVM test, Xray instrumented test —
+  see `RIVO_IMPLEMENTATION_PLAN.md`. Docs-finalization commit follows the
+  green run; its CI is expected green (docs only + no code change).
 
 ## Current task
 Final QA / release audit pass over the merged 1.1.0 codebase, per the master

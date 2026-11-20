@@ -35,6 +35,7 @@ object ShareLinkParser {
             input.startsWith("ss://", true) -> parseShadowsocks(input.substring(5))
             input.startsWith("socks://", true) -> parseUriStyle(input, "socks", Protocol.SOCKS_PROXY)
             input.startsWith("socks5://", true) -> parseUriStyle(input, "socks5", Protocol.SOCKS_PROXY)
+            input.startsWith("socks4://", true) -> parseUriStyle(input, "socks4", Protocol.SOCKS_PROXY)
             input.startsWith("ssr://", true) -> parseShadowsocksR(input.substring(6))
             input.startsWith("hysteria2://", true) -> parseHysteria2(input.substring(12))
             input.startsWith("hy2://", true) -> parseHysteria2(input.substring(6))
@@ -113,6 +114,13 @@ object ShareLinkParser {
                 "security" to security,
                 "network" to network
             )
+            // SOCKS dialect is part of the configuration, not a UI guess: stamp it
+            // from the scheme (socks:// links may carry ?version=4|5).
+            when (scheme.lowercase()) {
+                "socks5" -> extras["socksVersion"] = "5"
+                "socks4" -> extras["socksVersion"] = "4"
+                "socks" -> params["version"]?.trim()?.takeIf { it == "4" || it == "5" }?.let { extras["socksVersion"] = it }
+            }
             params["sni"]?.let { extras["sni"] = it }
             params["peer"]?.let { if (!extras.containsKey("sni")) extras["sni"] = it }
             params["path"]?.let { extras["wsPath"] = it }

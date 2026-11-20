@@ -1,6 +1,11 @@
 # RIVO VPN — Protocol Support Matrix
 
-Last updated: 2026-11-19 · App 1.1.0 (110) · Source of truth: `core/model/Protocol.kt`, `engine/EngineFactory.kt`, `docs/ENGINES.md`
+Last updated: 2026-11-20 · App 1.1.0 (110) · Source of truth: `core/model/Protocol.kt`, `engine/EngineFactory.kt`, `docs/ENGINES.md`
+Detailed per-protocol verification levels: `RIVO_PROTOCOL_AUDIT.md`. Note
+2026-11-20: SOCKS4 is now genuinely selectable (`socksVersion` per config —
+BUG-002), and SOCKS5/SOCKS4/HTTP are **ENGINE VERIFIED (loopback wire tests,
+CI run 44657290536)**; the loop caught critical BUG-005/BUG-006. Nothing is
+device-verified.
 
 "Implemented" = a real engine performs the real handshake and carries bytes.
 "Validation only" = full local validation exists; `connect()` fails fast with an
