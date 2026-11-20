@@ -351,5 +351,5 @@ abstract class ProxyTunnelEngine(protocol: Protocol, private val forcedVersion: 
 }
 
 class HttpProxyEngine : ProxyTunnelEngine(Protocol.HTTP_PROXY, SocksVersion.HTTP)
-class SocksProxyEngine : ProxyTunnelEngine(Protocol.SOCKS_PROXY, SocksVersion.SOCKS5)
+class SocksProxyEngine : ProxyTunnelEngine(Protocol.SOCKS_PROXY)
 class Socks4ProxyEngine : ProxyTunnelEngine(Protocol.SOCKS_PROXY, SocksVersion.SOCKS4)
