@@ -326,7 +326,7 @@ fun ConfigsScreen(
             onConnect = { config ->
                 bestDialogOpen = false
                 if (android.net.VpnService.prepare(context) != null) {
-                    android.widget.Toast.makeText(context, "Grant the VPN permission from the Home screen once, then try again", Toast.LENGTH_LONG).show()
+                    android.widget.Toast.makeText(context, "Grant the VPN permission from the Home screen once, then try again", android.widget.Toast.LENGTH_LONG).show()
                 } else {
                     vm.setActive(config.id)
                     context.startForegroundService(

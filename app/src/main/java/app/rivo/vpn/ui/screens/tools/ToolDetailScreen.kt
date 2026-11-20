@@ -707,7 +707,7 @@ private fun ConfigTesterTool() {
     }
 
     Spacer(Modifier.height(12.dp))
-    ActionButton(if (running) "Testing…" else "Run full test", running) {
+    ActionButton(if (running) "Testing…" else "Run full test", running, onClick = {
         val config = configs.find { it.id == selectedId } ?: return@ActionButton
         running = true
         results = null
@@ -715,7 +715,7 @@ private fun ConfigTesterTool() {
             results = ConfigTester.run(config)
             running = false
         }
-    }
+    })
 
     results?.let { list ->
         Spacer(Modifier.height(16.dp))
