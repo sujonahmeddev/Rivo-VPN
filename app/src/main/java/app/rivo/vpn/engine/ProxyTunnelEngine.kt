@@ -19,14 +19,41 @@ import java.net.SocketTimeoutException
  * Optional proxy chaining via extras:
  *   upstreamHost / upstreamPort / upstreamUsername / upstreamPassword (SOCKS5 only)
  */
-abstract class ProxyTunnelEngine(protocol: Protocol, private val socksVersion: SocksVersion) : BaseTunnelEngine(protocol) {
+abstract class ProxyTunnelEngine(protocol: Protocol, private val forcedVersion: SocksVersion? = null) : BaseTunnelEngine(protocol) {
 
     enum class SocksVersion { SOCKS4, SOCKS5, HTTP }
 
+    /**
+     * Effective wire protocol for [config]. HTTP and explicitly-forced engines are
+     * fixed; the SOCKS engine is config-driven via `extras["socksVersion"]`
+     * ("5" default, "4"/"4a" for SOCKS4(a)) so a saved configuration — not the
+     * engine class — decides which SOCKS dialect is spoken. Previously SOCKS4
+     * existed only as dead code: no configuration could ever select it.
+     */
+    protected fun versionFor(config: VpnConfig?): SocksVersion {
+        forcedVersion?.let { return it }
+        return when (config?.extras?.get("socksVersion")?.trim()?.lowercase()) {
+            "4", "4a", "socks4" -> SocksVersion.SOCKS4
+            else -> SocksVersion.SOCKS5
+        }
+    }
+
     override suspend fun validateConfiguration(config: VpnConfig): ValidationResult {
         val errors = validateHostAndPort(config).toMutableList()
-        if (socksVersion == SocksVersion.SOCKS4 && !config.username.isBlank() && config.password.isNotBlank()) {
-            // SOCKS4 userid is allowed, password is not part of the protocol
+        if (protocol == Protocol.SOCKS_PROXY) {
+            when (config.extras["socksVersion"]?.trim()?.lowercase()) {
+                null, "", "5", "socks5", "4", "4a", "socks4" -> Unit
+                else -> errors += "socksVersion must be 4 or 5"
+            }
+            // Cross-field rule: SOCKS4 has a userid field but no password concept
+            // (RFC 1928 auth exists only in SOCKS5). Refuse the combination instead
+            // of silently dropping the password.
+            if (versionFor(config) == SocksVersion.SOCKS4 && config.password.isNotBlank()) {
+                errors += "SOCKS4 does not support password authentication — clear the password or switch to SOCKS5"
+            }
+            if (versionFor(config) == SocksVersion.SOCKS4 && config.username.toByteArray(Charsets.US_ASCII).size > 255) {
+                errors += "SOCKS4 user ID is too long"
+            }
         }
         config.extras["upstreamPort"]?.toIntOrNull()?.let { if (it !in 1..65535) errors += "upstreamPort must be between 1 and 65535" }
         return if (errors.isEmpty()) ValidationResult.ok() else ValidationResult.fail(errors)
@@ -61,7 +88,7 @@ abstract class ProxyTunnelEngine(protocol: Protocol, private val socksVersion: S
             }
             sessionStartedAt = System.currentTimeMillis()
             setState(EngineState.READY, "Proxy reachable")
-            log("INFO", "Proxy transport ready (${socksVersion}) in ${System.currentTimeMillis() - started} ms")
+            log("INFO", "Proxy transport ready (${version}) in ${System.currentTimeMillis() - started} ms")
             ConnectionResult(true, latencyMs = System.currentTimeMillis() - started)
         } catch (e: SocketTimeoutException) {
             setState(EngineState.FAILED, e.message)

@@ -131,6 +131,9 @@ fun CustomConfigScreen(
     var wgMtu by remember { mutableStateOf("1380") }
     var wgAddresses by remember { mutableStateOf("10.7.0.2/32") }
 
+    // SOCKS dialect (SOCKS_PROXY only): "5" = SOCKS5 (default), "4" = SOCKS4/a
+    var socksVersion by remember { mutableStateOf("5") }
+
     // Upstream chaining (proxy protocols)
     var upstreamHost by remember { mutableStateOf("") }
     var upstreamPort by remember { mutableStateOf("") }
@@ -231,7 +234,8 @@ fun CustomConfigScreen(
             host = host.trim(),
             port = port.toIntOrNull() ?: 0,
             username = username.trim(),
-            password = password,
+            // SOCKS4 has no password concept; never persist one for it (the form says so).
+            password = if (protocol == Protocol.SOCKS_PROXY && socksVersion == "4") "" else password,
             comment = comment.trim(),
             extras = extras
         )
@@ -462,8 +466,20 @@ fun CustomConfigScreen(
                     LabeledField("Persistent keep-alive (s)", wgKeepAlive, { wgKeepAlive = it }, "25", keyboardType = KeyboardType.Number)
                 }
                 Protocol.SLOWDNS, Protocol.DNSTT -> {
-                    LabeledField("Resolver nameserver", nameserver, { nameserver = it }, "8.8.8.8 or 1.1.1.1", required = true)
-                    LabeledField(if (protocol == Protocol.DNSTT) "Tunnel public key" else "Public key (optional)", tunnelKey, { tunnelKey = it }, "dnstt: base64 public key")
+                    if (protocol == Protocol.DNSTT) {
+                        // DNSTT tunnels an SSH session: credentials are mandatory engine
+                        // inputs (the dedicated DNSTT + SSH form requires them too). This
+                        // branch previously never asked, so configs saved from here
+                        // could never pass engine validation.
+                        LabeledField("SSH username", username, { username = it }, "SSH user at the tunnel endpoint", required = true)
+                        LabeledField("SSH password", password, { password = it }, "SSH password", isSecret = true)
+                    }
+                    LabeledField("Nameserver (tunnel NS domain)", nameserver, { nameserver = it }, "ns.example.com", required = true)
+                    LabeledField(
+                        if (protocol == Protocol.DNSTT) "Tunnel public key" else "Public key (optional)",
+                        tunnelKey, { tunnelKey = it },
+                        if (protocol == Protocol.DNSTT) "64 hex digits (dnstt-server public key)" else "Public key"
+                    )
                 }
                 Protocol.SSL_TLS -> LabeledField("SNI", sni, { sni = it }, "sni.example.com")
                 Protocol.OPENVPN -> Text("OpenVPN configurations are imported from .ovpn files or .rivo archives; this build does not edit profiles inline.", style = MaterialTheme.typography.bodySmall, color = RivoColors.SecondaryText)
