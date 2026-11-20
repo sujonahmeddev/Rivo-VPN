@@ -101,7 +101,7 @@ object AutoConnectManager {
                 val intent = Intent(context, RivoVpnService::class.java)
                     .setAction(RivoVpnService.ACTION_CONNECT)
                     .putExtra(RivoVpnService.EXTRA_CONFIG_ID, configId)
-                context.startForegroundService(intent)
+                androidx.core.content.ContextCompat.startForegroundService(context, intent)
             }.onFailure {
                 AppLog.warn("AutoConnect", "Could not start the VPN service in the background: ${it.message}")
             }

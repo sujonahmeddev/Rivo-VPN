@@ -329,7 +329,7 @@ fun ConfigsScreen(
                     android.widget.Toast.makeText(context, "Grant the VPN permission from the Home screen once, then try again", android.widget.Toast.LENGTH_LONG).show()
                 } else {
                     vm.setActive(config.id)
-                    context.startForegroundService(
+                    androidx.core.content.ContextCompat.startForegroundService(context,
                         Intent(context, app.rivo.vpn.service.RivoVpnService::class.java)
                             .setAction(app.rivo.vpn.service.RivoVpnService.ACTION_CONNECT)
                             .putExtra(app.rivo.vpn.service.RivoVpnService.EXTRA_CONFIG_ID, config.id)

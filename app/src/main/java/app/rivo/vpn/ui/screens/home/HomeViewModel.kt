@@ -106,7 +106,7 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
             val intent = Intent(context, RivoVpnService::class.java)
                 .setAction(RivoVpnService.ACTION_CONNECT)
                 .putExtra(RivoVpnService.EXTRA_CONFIG_ID, config.id)
-            context.startForegroundService(intent)
+            androidx.core.content.ContextCompat.startForegroundService(context, intent)
         }
     }
 
