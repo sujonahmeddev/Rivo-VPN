@@ -273,7 +273,10 @@ abstract class ProxyTunnelEngine(protocol: Protocol, private val forcedVersion: 
     private fun buildSocks4Request(host: String, port: Int, user: ByteArray, isIpv4: Boolean, hostBytes: ByteArray): ByteArray {
         val ipPart = if (isIpv4) ByteArray(4) { idx -> host.split('.')[idx].toInt().and(0xFF).toByte() }
         else byteArrayOf(0, 0, 0, 1) // SOCKS4a: non-zero last octet signals domain follows
-        val size = 4 + 2 + 4 + user.size + 1 + (if (isIpv4) 0 else hostBytes.size + 1)
+        // Layout: VN(1) + CD(1) + port(2) + ip(4) + userid + NUL + [domain + NUL].
+        // (Was 4+2+4+… — two phantom bytes were appended to every request and
+        // echoed back as payload corruption; caught by the loopback wire test.)
+        val size = 2 + 2 + 4 + user.size + 1 + (if (isIpv4) 0 else hostBytes.size + 1)
         val buffer = ByteArray(size)
         var at = 0
         buffer[at++] = 0x04; buffer[at++] = 0x01 // version, CONNECT

@@ -311,6 +311,17 @@ class ProxyEngineIntegrationTest {
     // ------------------------------------------------------------ HTTP CONNECT
 
     @Test(timeout = 30_000)
+    fun `socks share links stamp their dialect into the config`() {
+        val socks5 = (ShareLinkParser.parse("socks5://alice:s3cret@127.0.0.1:1080#five") as ShareLinkResult.Success).configs.single()
+        assertEquals("5", socks5.extras["socksVersion"])
+        val socks4 = (ShareLinkParser.parse("socks4://alice@127.0.0.1:1080#four") as ShareLinkResult.Success).configs.single()
+        assertEquals("4", socks4.extras["socksVersion"])
+        assertEquals("", socks4.password)
+        val generic4 = (ShareLinkParser.parse("socks://alice@127.0.0.1:1080?version=4#g") as ShareLinkResult.Success).configs.single()
+        assertEquals("4", generic4.extras["socksVersion"])
+    }
+
+    @Test(timeout = 30_000)
     fun `http connect handshake and traffic`() {
         val echoPort = startEchoServer()
         val proxyPort = startHttpProxyServer(null)
