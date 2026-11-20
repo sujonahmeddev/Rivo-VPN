@@ -2,7 +2,22 @@
 
 Last updated: 2026-11-20 · Branch: `arena/e0af208c-rivo-vpn` (BUG-001 fixed on the previous branch, merged via PR #3)
 
-## BUG-002 — SOCKS4 advertised but unselectable (dead code) — FIXED (pending CI)
+## BUG-005 — SOCKS5 per-flow streams never sent the RFC 1928 greeting — FIXED, CI-verified
+**Severity:** critical (every SOCKS5 flow through the TUN would hang). Found by
+the new loopback wire tests, not by users: `connect()` greets on a throwaway
+probe socket, but `openStream()` sent CONNECT directly. Spec-compliant servers
+wait for the greeting, so streams hung until read timeout. **Fix (`8da0d2f`):**
+`openStream` greets + authenticates on the flow socket before CONNECT (the
+target proxy still gets its own greeting when upstream chaining is used).
+Verified by `ProxyEngineIntegrationTest` in CI run 44657290536.
+
+## BUG-006 — SOCKS4 request buffer 2 bytes oversized — FIXED, CI-verified
+**Severity:** high (first 2 bytes of every SOCKS4 flow's payload corrupted).
+`buildSocks4Request` sized the buffer `4+2+4+…` instead of `2+2+4+…`,
+appending two zero bytes. Caught by the loopback echo test
+(`expected:<[socks4a-check]> but was:<[??socks4a-che]>`). **Fix (`23668fa`).**
+
+## BUG-002 — SOCKS4 advertised but unselectable (dead code) — FIXED, CI-verified (run 44657290536)
 **Severity:** high (advertised feature could never be used). `Socks4ProxyEngine`
 existed but `EngineFactory` always built the SOCKS5 engine and no config field
 selected SOCKS4. **Fix (`1ca43f7`):** dialect is config-driven

@@ -13,9 +13,11 @@ Last updated: 2026-11-20. Stages reported separately, per spec: a valid config
 | Byte traffic through engine stream | PASS (echo round-trip) | PASS (echo via domain) | PASS (echo round-trip) |
 | Disconnect/cleanup | PASS (stream close; engine disconnect) | PASS | PASS |
 
-Evidence: `ProxyEngineIntegrationTest` (9 tests) in CI run for this branch —
-see `RIVO_TEST_REPORT.md` for run ID/conclusion. Classification granted:
-**ENGINE VERIFIED (loopback)** for SOCKS5, SOCKS4/4a, HTTP Proxy.
+Evidence: `ProxyEngineIntegrationTest` (10 tests), CI run **44657290536 —
+PASS** (HEAD `79c2aa3`). Classification granted: **ENGINE VERIFIED
+(loopback)** for SOCKS5, SOCKS4/4a, HTTP Proxy. The loop also caught two
+critical wire bugs before they shipped (BUG-005 missing SOCKS5 greeting,
+BUG-006 SOCKS4 buffer oversize) — see `RIVO_BUG_TRACKER.md`.
 
 ## Everything else
 | Test | Status | Missing requirement |

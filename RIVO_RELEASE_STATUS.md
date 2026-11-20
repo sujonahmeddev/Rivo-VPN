@@ -1,6 +1,6 @@
 # RIVO VPN — Release Status
 
-Last updated: 2026-11-19
+Last updated: 2026-11-20
 
 **Release state: BUILD SUCCESSFUL (candidate) — NOT a VERIFIED RELEASE.**
 
@@ -12,9 +12,9 @@ CI colour.
 
 | Gate | State |
 |---|---|
-| Compiles + unit tests (CI) | PASS (pending final run ID in `RIVO_TEST_REPORT.md`) |
+| Compiles + unit tests (CI) | PASS — run 44657290536, 77/77 tests |
 | APK contains native payloads (CI unzip check) | PASS on main; pending this branch |
 | Release signing | BLOCKED — unsigned (no secrets configured) |
 | GitHub Release published | NO — publish job only runs on `v*` tags; none cut |
 | Tunnel/traffic/socket-protect on device | NOT TESTED |
-| Critical bugs open | None known in code; BUG-001 fixed pending device retest |
+| Critical bugs open | None known in code; BUG-001/002/005/006 fixed (005/006 loopback-verified; all pending device retest) |

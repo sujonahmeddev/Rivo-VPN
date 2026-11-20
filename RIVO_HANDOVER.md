@@ -1,6 +1,18 @@
 # RIVO VPN — Handover / Session Recovery
 
-Last updated: 2026-11-19 · Branch: `arena/3332ff3f-rivo-vpn` (from main `492eb5d`)
+Last updated: 2026-11-20 · Branch: `arena/e0af208c-rivo-vpn` (from main `1905f58`)
+
+## State after the 2026-11-20 protocol pass
+- Code HEAD at last green CI: `79c2aa3` (run 44657290536 PASS, 77/77 tests).
+  SOCKS4 selectable (BUG-002), SOCKS5 greeting fixed (BUG-005), SOCKS4 buffer
+  fixed (BUG-006), Custom DNSTT form completed (BUG-003/004).
+- Docs: all `RIVO_*.md` updated incl. PROTOCOL_AUDIT, ENGINE_AUDIT,
+  ENGINE_COMPATIBILITY, PROTOCOL_IMPLEMENTATION, CONNECTION_TEST_REPORT,
+  REGRESSION_REPORT, IMPLEMENTATION_PLAN.
+- Process lesson (paid for with 3 CI cycles): never batch parallel edits to
+  the same file; verify fixes with `git show HEAD:<path>` before pushing.
+- Next actions: open PR to main when maintainer approves; device verification
+  per `RIVO_IMPLEMENTATION_PLAN.md` items 1–4. Nothing is FULLY VERIFIED.
 
 ## Where things stand
 - Commit `9a92a34`: BUG-001 socket-protection fix + 6 regression tests.
