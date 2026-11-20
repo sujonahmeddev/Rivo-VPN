@@ -166,6 +166,17 @@ jobs:
               clean=$(printf '%s' "$line" | sed 's/%/%25/g; s/\r//g' | cut -c1-400)
               echo "::error::$clean"
             done
+            echo "----- full lint error blocks (with lint explanations) -----"
+            python3 - <<'PY'
+          import re
+          text = open("lint-output.log", errors="replace").read()
+          for m in re.finditer(r"^[^\n]*: Error: [^\n]*$", text, re.M):
+              start = m.start()
+              block = text[start:start + 1800]
+              for line in block.splitlines()[:16]:
+                  clean = line.replace("%", "%25").replace("\r", "")[:400]
+                  print(f"::error::{clean}")
+          PY
             exit $RC
           fi
 
