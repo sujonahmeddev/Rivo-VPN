@@ -28,6 +28,9 @@ import androidx.compose.material.icons.filled.RssFeed
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.RestorePage
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.CallSplit
+import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Fingerprint
@@ -64,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import app.rivo.vpn.RivoApplication
 import app.rivo.vpn.ui.components.GlassCard
 import app.rivo.vpn.ui.theme.RivoColors
+import app.rivo.vpn.ui.screens.about.appVersionName
 import app.rivo.vpn.ui.theme.RivoSectionLabel
 import kotlinx.coroutines.launch
 
@@ -76,6 +80,7 @@ fun SettingsScreen(
     onOpenLogs: () -> Unit,
     onOpenSubscriptions: () -> Unit,
     onOpenPerApp: () -> Unit,
+    onOpenSplitTunneling: () -> Unit,
     onBackup: () -> Unit,
     onRestore: () -> Unit,
     onClearHistory: () -> Unit
@@ -87,6 +92,8 @@ fun SettingsScreen(
 
     val settings by preferences.settings.collectAsState(initial = app.rivo.vpn.data.prefs.RivoSettings())
     var dialog by remember { mutableStateOf(SettingsDialog.NONE) }
+    var ssidEditorOpen by remember { mutableStateOf(false) }
+    var ssidDraft by remember { mutableStateOf("") }
 
     Column(
         modifier = Modifier
@@ -145,8 +152,52 @@ fun SettingsScreen(
                     },
                     onOpenPerApp
                 )
+                RowDivider()
+                NavRow(
+                    Icons.Filled.CallSplit,
+                    "Smart Split Tunneling",
+                    app.rivo.vpn.service.PerAppRouting.modeLabel(settings.perAppEnabled, settings.perAppMode, settings.perAppPackages.size) + " — same routing, visual overview",
+                    onOpenSplitTunneling
+                )
+                RowDivider()
+                ToggleRow(
+                    Icons.Filled.Shield,
+                    "Kill switch",
+                    "If the tunnel dies unexpectedly, hold a blocking interface so traffic cannot leave unprotected. App-level protection — for OS lockdown also enable \"Block connections without VPN\" in Android's VPN settings for Rivo VPN.",
+                    settings.killSwitchEnabled
+                ) {
+                    scope.launch { preferences.setKillSwitchEnabled(it) }
+                }
             }
         }
+
+        // ---------------------------------------------------------- Auto connect rules
+        Spacer(Modifier.height(16.dp))
+        RivoSectionLabel("Auto-connect rules")
+        GlassCard(Modifier.fillMaxWidth().padding(top = 8.dp), radius = 18.dp) {
+            Column {
+                ToggleRow(Icons.Filled.Wifi, "On Wi-Fi", "Connect the saved configuration when a Wi-Fi network becomes the default (needs \"Auto connect\" on)", settings.autoConnectWifi) {
+                    scope.launch { preferences.setAutoConnectWifi(it) }
+                }
+                RowDivider()
+                ToggleRow(Icons.Filled.SignalCellularAlt, "On mobile data", "Connect the saved configuration when mobile data becomes the default (needs \"Auto connect\" on)", settings.autoConnectMobile) {
+                    scope.launch { preferences.setAutoConnectMobile(it) }
+                }
+                RowDivider()
+                NavRow(
+                    Icons.Filled.Wifi,
+                    "Selected Wi-Fi networks",
+                    if (settings.autoConnectSsids.isEmpty()) "None — tap to add network names (SSIDs) that always trigger a connection"
+                    else settings.autoConnectSsids.sorted().joinToString(", "),
+                    { ssidDraft = settings.autoConnectSsids.sorted().joinToString(", "); ssidEditorOpen = true }
+                )
+            }
+        }
+        Text(
+            "Rules run while the app process is alive and after boot. Android can always stop background apps — no VPN app can guarantee a reaction while force-stopped.",
+            style = MaterialTheme.typography.labelSmall, color = RivoColors.SecondaryText,
+            modifier = Modifier.padding(top = 6.dp)
+        )
 
         // ---------------------------------------------------------- Config Management
         Spacer(Modifier.height(16.dp))
@@ -246,12 +297,12 @@ fun SettingsScreen(
         RivoSectionLabel("About")
         GlassCard(Modifier.fillMaxWidth().padding(top = 8.dp), radius = 18.dp) {
             Column {
-                NavRow(Icons.Filled.Info, "About RIVO VPN", "Version 1.1.0 (110) — Apache-2.0", onOpenAbout)
+                NavRow(Icons.Filled.Info, "About Rivo VPN", "Version ${appVersionName(context)} — Apache-2.0", onOpenAbout)
             }
         }
         Spacer(Modifier.height(14.dp))
         Text(
-            "RIVO VPN • sujonahmeddev/Rivo-VPN\nNo analytics. No accounts. No cloud.",
+            "Rivo VPN • sujonahmeddev/Rivo-VPN\nNo analytics. No accounts. No cloud.",
             style = MaterialTheme.typography.labelSmall,
             color = RivoColors.SecondaryText,
             modifier = Modifier.padding(horizontal = 4.dp)
@@ -259,6 +310,35 @@ fun SettingsScreen(
     }
 
     // ------------------------------------------------------------- dialogs
+    if (ssidEditorOpen) {
+        AlertDialog(
+            onDismissRequest = { ssidEditorOpen = false },
+            title = { Text("Selected Wi-Fi networks") },
+            text = {
+                Column {
+                    Text(
+                        "Comma-separated network names (SSIDs). Joining one of these networks triggers an auto-connect even when the generic Wi-Fi rule is off. Matching needs the SSID Android reports (Android 12+); on older versions only the generic rules apply.",
+                        style = MaterialTheme.typography.bodySmall, color = RivoColors.SecondaryText
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = ssidDraft,
+                        onValueChange = { ssidDraft = it },
+                        placeholder = { Text("HomeWiFi, OfficeNet") },
+                        singleLine = false
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    scope.launch { preferences.setAutoConnectSsids(ssidDraft.split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()) }
+                    ssidEditorOpen = false
+                }) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { ssidEditorOpen = false }) { Text("Cancel") } }
+        )
+    }
+
     when (dialog) {
         SettingsDialog.DNS -> RadioDialog(
             title = "Tunnel DNS resolver",

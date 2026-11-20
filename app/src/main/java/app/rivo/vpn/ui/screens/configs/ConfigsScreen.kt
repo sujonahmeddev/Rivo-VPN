@@ -24,6 +24,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.AutoAwesome
+import android.content.Intent
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckBox
@@ -121,6 +125,7 @@ fun ConfigsScreen(
     var collectionDelete by remember { mutableStateOf<CollectionEntity?>(null) }
     var sortMenu by remember { mutableStateOf(false) }
     var moveMenu by remember { mutableStateOf(false) }
+    var bestDialogOpen by remember { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize().background(RivoColors.Background)) {
         Column(Modifier.fillMaxSize()) {
@@ -184,6 +189,7 @@ fun ConfigsScreen(
                         }
                     }
                 }
+                IconButton(onClick = { bestDialogOpen = true }) { Icon(Icons.Filled.AutoAwesome, contentDescription = "Auto best config", tint = RivoColors.PrimaryText) }
                 IconButton(onClick = { vm.toggleSelectionMode() }) { Icon(Icons.Filled.CheckBox, contentDescription = "Select multiple", tint = RivoColors.PrimaryText) }
             }
         }
@@ -310,6 +316,26 @@ fun ConfigsScreen(
             onSetActive = { vm.setActive(config.id); detailConfig = null },
             onDuplicate = { vm.duplicate(config.id); detailConfig = null },
             onDelete = { detailConfig = null; deleteTarget = config }
+        )
+    }
+
+    if (bestDialogOpen) {
+        BestConfigDialog(
+            configs = state.configs,
+            onDismiss = { bestDialogOpen = false },
+            onConnect = { config ->
+                bestDialogOpen = false
+                if (android.net.VpnService.prepare(context) != null) {
+                    android.widget.Toast.makeText(context, "Grant the VPN permission from the Home screen once, then try again", android.widget.Toast.LENGTH_LONG).show()
+                } else {
+                    vm.setActive(config.id)
+                    context.startForegroundService(
+                        Intent(context, app.rivo.vpn.service.RivoVpnService::class.java)
+                            .setAction(app.rivo.vpn.service.RivoVpnService.ACTION_CONNECT)
+                            .putExtra(app.rivo.vpn.service.RivoVpnService.EXTRA_CONFIG_ID, config.id)
+                    )
+                }
+            }
         )
     }
 
@@ -714,4 +740,106 @@ private fun CollectionsTabView(
 class ConfigsViewModelFactory(private val graph: app.rivo.vpn.AppGraph) : androidx.lifecycle.ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T = ConfigsViewModel(graph) as T
+}
+
+/**
+ * Auto Best Config dialog (Phase 8). Runs the real pipeline — local tester
+ * stages filter invalid/unsupported configs, then real TCP latency probes
+ * rank the survivors — and explains WHY the winner was chosen. "Connect best"
+ * keeps manual selection intact: it only pre-selects and connects the winner.
+ */
+@Composable
+private fun BestConfigDialog(
+    configs: List<VpnConfig>,
+    onDismiss: () -> Unit,
+    onConnect: (VpnConfig) -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var running by remember { mutableStateOf(false) }
+    var results by remember { mutableStateOf<List<app.rivo.vpn.net.tools.ScoredConfig>?>(null) }
+    var fromCache by remember { mutableStateOf(false) }
+
+    fun runEvaluation() {
+        running = true
+        scope.launch {
+            val cached = app.rivo.vpn.net.tools.BestConfigFinder.cachedResults()
+            if (cached != null) {
+                results = cached
+                fromCache = true
+            } else {
+                results = app.rivo.vpn.net.tools.BestConfigFinder.evaluate(configs, probeNetwork = true)
+                fromCache = false
+            }
+            running = false
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Auto Best Config") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    "Invalid and unsupported configurations are filtered out first; survivors are ranked by real measured TCP latency (3 probes, median). Nothing is chosen by name or port alone.",
+                    style = MaterialTheme.typography.bodySmall, color = RivoColors.SecondaryText
+                )
+                Spacer(Modifier.height(10.dp))
+                when {
+                    running -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(Modifier.size(18.dp), color = RivoColors.PrimaryPurple)
+                        Spacer(Modifier.size(10.dp))
+                        Text("Validating and probing ${configs.size} configuration(s)…", style = MaterialTheme.typography.bodySmall)
+                    }
+                    results == null -> Text("Tap Run to evaluate.", style = MaterialTheme.typography.bodySmall, color = RivoColors.SecondaryText)
+                    else -> {
+                        val list = results!!
+                        if (fromCache) {
+                            val ageSec = (app.rivo.vpn.net.tools.BestConfigFinder.cacheAgeMs() ?: 0) / 1000
+                            Text("Showing cached measurements from ${ageSec}s ago (10-minute cache).", style = MaterialTheme.typography.labelSmall, color = RivoColors.Warning)
+                            Spacer(Modifier.height(6.dp))
+                        }
+                        val best = app.rivo.vpn.net.tools.BestConfigFinder.best(list)
+                        if (best == null) {
+                            Text(
+                                "No configuration passed. Every candidate was invalid, unsupported, expired, or unreachable — fix or import a working configuration, then run again.",
+                                style = MaterialTheme.typography.bodySmall, color = RivoColors.Error
+                            )
+                        }
+                        list.forEach { scored ->
+                            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.Top) {
+                                Icon(
+                                    if (scored.eligible) Icons.Filled.CheckCircle else Icons.Filled.ErrorOutline,
+                                    contentDescription = null,
+                                    tint = if (scored.eligible) RivoColors.Success else RivoColors.Error,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(Modifier.size(8.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        scored.config.name + if (best?.config?.id == scored.config.id) "  ★ best" else "",
+                                        style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = RivoColors.PrimaryText
+                                    )
+                                    Text(scored.reason, style = MaterialTheme.typography.labelSmall, color = RivoColors.SecondaryText)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            val best = results?.let { app.rivo.vpn.net.tools.BestConfigFinder.best(it) }
+            Row {
+                TextButton(onClick = { app.rivo.vpn.net.tools.BestConfigFinder.invalidateCache(); runEvaluation() }, enabled = !running) {
+                    Text(if (results == null) "Run" else "Re-run")
+                }
+                if (best != null) {
+                    TextButton(onClick = { onConnect(best.config) }) { Text("Connect best") }
+                }
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+    )
+
+    LaunchedEffect(Unit) { if (results == null && !running) runEvaluation() }
 }

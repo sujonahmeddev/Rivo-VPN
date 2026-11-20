@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 /** Plaintext metadata stored unencrypted in the file header; bound to the payload via GCM AAD. */
 @Serializable
 data class RivoMetadata(
-    val title: String = "RIVO backup",
+    val title: String = "Rivo backup",
     val createdAt: Long,
     val expiresAt: Long? = null,
     val configCount: Int = 0,
@@ -20,7 +20,7 @@ data class RivoPayload(
     val schema: String = SCHEMA,
     val createdAt: Long,
     val expiresAt: Long? = null,
-    val title: String = "RIVO backup",
+    val title: String = "Rivo backup",
     val configurations: List<VpnConfig> = emptyList()
 ) {
     companion object { const val SCHEMA = "rivo/1" }
@@ -28,7 +28,7 @@ data class RivoPayload(
 
 @Serializable
 data class RivoExportRequest(
-    val title: String = "RIVO backup",
+    val title: String = "Rivo backup",
     val configurations: List<VpnConfig>,
     /** Normalized device access tokens of authorized recipients ("RIVO1-XXXX-…"). Empty = no recipient restriction. */
     val recipients: List<String> = emptyList(),

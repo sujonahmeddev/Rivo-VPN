@@ -1,4 +1,4 @@
 <resources>
-    <string name="app_name">RIVO VPN</string>
-    <string name="access_denied_error">Access Denied — This RIVO file is not authorized for this device.</string>
+    <string name="app_name">Rivo VPN</string>
+    <string name="access_denied_error">Access Denied — This .rivo file is not authorized for this device.</string>
 </resources>

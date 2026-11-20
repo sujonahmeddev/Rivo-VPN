@@ -7,7 +7,14 @@ enum class ConnectionStatus {
     CONNECTED,
     RECONNECTING,
     DISCONNECTING,
-    FAILED
+    FAILED,
+
+    /**
+     * Kill switch engaged: the tunnel is down but a blocking interface holds
+     * the routes so traffic cannot leave unprotected. Only reachable when the
+     * user armed the kill switch and the session died unexpectedly.
+     */
+    BLOCKED
 }
 
 /** Result of a single history entry. */

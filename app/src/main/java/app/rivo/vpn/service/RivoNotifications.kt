@@ -17,7 +17,7 @@ object RivoNotifications {
     fun ensureChannel(context: Context) {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (manager.getNotificationChannel(CHANNEL_ID) == null) {
-            val channel = NotificationChannel(CHANNEL_ID, "RIVO VPN connection", NotificationManager.IMPORTANCE_LOW).apply {
+            val channel = NotificationChannel(CHANNEL_ID, "Rivo VPN connection", NotificationManager.IMPORTANCE_LOW).apply {
                 description = "Persistent notification while the VPN tunnel is active"
                 setShowBadge(false)
             }

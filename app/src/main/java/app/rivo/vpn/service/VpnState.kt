@@ -3,7 +3,6 @@ package app.rivo.vpn.service
 import app.rivo.vpn.core.model.ConnectionStatus
 import app.rivo.vpn.core.model.Protocol
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlin.math.max
 
 /**
  * Process-wide bridge between [RivoVpnService] and the UI. The service writes,
@@ -45,11 +44,12 @@ object VpnState {
 
     fun updateCounters(down: Long, up: Long, packetsDown: Long, packetsUp: Long) {
         val now = System.currentTimeMillis()
-        if (previousSampleAt > 0) {
-            val dt = max(1L, (now - previousSampleAt) / 1000L)
-            speedDown.value = max(0L, down - previousDown) / dt
-            speedUp.value = max(0L, up - previousUp) / dt
-        }
+        // Millisecond-precision rates from real counter deltas (previously the
+        // elapsed time was truncated to whole seconds, distorting every rate).
+        val downBps = SpeedMath.bytesPerSecond(previousDown, previousSampleAt, down, now)
+        val upBps = SpeedMath.bytesPerSecond(previousUp, previousSampleAt, up, now)
+        speedDown.value = downBps
+        speedUp.value = upBps
         previousDown = down; previousUp = up; previousSampleAt = now
         bytesDownloaded.value = down; bytesUploaded.value = up
         packetsDownloaded.value = packetsDown; packetsUploaded.value = packetsUp

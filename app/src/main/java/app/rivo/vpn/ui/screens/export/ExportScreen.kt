@@ -84,7 +84,7 @@ fun ExportScreen(
     var resolvedLabel by remember { mutableStateOf("All configurations") }
     var loadingTarget by remember { mutableStateOf(true) }
 
-    var title by remember { mutableStateOf("RIVO backup") }
+    var title by remember { mutableStateOf("Rivo backup") }
     var passwordEnabled by remember { mutableStateOf(false) }
     var password by remember { mutableStateOf("") }
     var passwordError by remember { mutableStateOf<String?>(null) }
@@ -116,7 +116,7 @@ fun ExportScreen(
         title = when {
             configs.size == 1 -> configs.first().name
             target.startsWith("collection:") -> "collection backup"
-            else -> "RIVO backup"
+            else -> "Rivo backup"
         }
         passwordEnabled = settings.exportPasswordProtection
         expiryDays = settings.exportExpiryDays
@@ -132,7 +132,7 @@ fun ExportScreen(
                 val result = withContext(Dispatchers.IO) {
                     runCatching {
                         val bytes = ImportProcessor.buildExport(
-                            title = title.trim().ifEmpty { "RIVO export" },
+                            title = title.trim().ifEmpty { "Rivo export" },
                             configurations = configs,
                             recipients = recipients,
                             password = if (passwordEnabled) password else null,
