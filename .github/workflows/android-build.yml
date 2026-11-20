@@ -133,6 +133,15 @@ jobs:
             exit $RC
           fi
 
+      - name: Surface unit test failures (JUnit XML)
+        if: failure()
+        run: |
+          for f in app/build/test-results/testDebugUnitTest/*.xml; do
+            [ -f "$f" ] || continue
+            grep -o '<testsuite[^>]*' "$f" | sed 's/%/%25/g; s/\r//g' | cut -c1-300 | while IFS= read -r line; do echo "::error::$line"; done || true
+            grep -o 'message="[^"]*"' "$f" | head -30 | sed 's/%/%25/g; s/\r//g; s/&quot;/"/g; s/&gt;/>/g; s/&lt;/</g' | cut -c1-400 | while IFS= read -r line; do echo "::error::$line"; done || true
+          done
+
       - name: Assemble debug APK
         run: ./gradlew :app:assembleDebug --stacktrace --no-daemon --console=plain
 
