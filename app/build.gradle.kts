@@ -51,7 +51,11 @@ android {
             isMinifyEnabled = false
         }
         release {
-            isMinifyEnabled = false // See proguard-rules.pro; kept false deliberately, documented in README.
+            // R8 enabled for release (repo is private; obfuscation is defence
+            // in depth, not a secrecy guarantee). Debug stays unminified so
+            // debugging is unaffected. shrinkResources stays off: resource
+            // shrinking cannot be verified without a device in this project.
+            isMinifyEnabled = true
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }

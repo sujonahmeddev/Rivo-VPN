@@ -22,6 +22,15 @@ object Routes {
 
     val BOTTOM_ROUTES = setOf(HOME, CONFIGS, TOOLS, SETTINGS)
 
+    /**
+     * True for the four bottom-bar (tab) destinations. Tab destinations must
+     * ALWAYS be entered through the single state-saving tab navigation policy
+     * (see RivoApp.navigateBottom) — never via a plain navigate() push, which
+     * breaks the tab back-stack invariant and was the root cause of the
+     * "bottom navigation stops working after Profile → Settings" bug.
+     */
+    fun isTabRoute(route: String?): Boolean = route != null && route in BOTTOM_ROUTES
+
     fun collectionDetail(collectionId: String) = "collection/$collectionId"
     fun export(target: String) = "export/" + java.net.URLEncoder.encode(target, "UTF-8")
     fun tool(toolId: String) = "tool/$toolId"

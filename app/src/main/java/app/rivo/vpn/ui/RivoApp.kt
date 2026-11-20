@@ -98,7 +98,26 @@ fun RivoApp() {
         scope.launch { snackbarHostState.showSnackbar(message) }
     }
 
+    /**
+     * THE single navigation policy for bottom-bar (tab) destinations.
+     *
+     * Every entry into HOME / CONFIGS / TOOLS / SETTINGS goes through here —
+     * the bottom bar itself AND in-screen shortcuts (e.g. the Home Profile
+     * icon). Entering a tab destination with a plain navigate() push (the old
+     * Profile behaviour) stacks it as a detail destination outside the
+     * save/restore tab bookkeeping, which corrupts subsequent tab switching:
+     * the bar appeared to stop working while Settings stayed on screen.
+     *
+     * Pattern (canonical Navigation Compose tab pattern): pop back to the
+     * start destination saving each popped tab's state, never create a
+     * duplicate of the tab on top, and restore the tab's saved state when
+     * returning to it. The Android Back button therefore always lands on
+     * HOME from any tab and exits from HOME, and each tab's state survives
+     * tab switches and configuration changes via the saved-state registry.
+     */
     fun navigateBottom(route: String) {
+        require(Routes.isTabRoute(route)) { "navigateBottom is only for tab destinations: $route" }
+        if (currentRoute == route) return // already there: no duplicate, no state churn
         navController.navigate(route) {
             popUpTo(Routes.HOME) { saveState = true }
             launchSingleTop = true
@@ -123,7 +142,7 @@ fun RivoApp() {
         Scaffold(
             containerColor = RivoColors.Background,
             bottomBar = {
-                if (currentRoute in Routes.BOTTOM_ROUTES) {
+                if (Routes.isTabRoute(currentRoute)) {
                     RivoBottomBar(currentRoute = currentRoute, onNavigate = ::navigateBottom, onQuickActions = { quickActionsVisible = true })
                 }
             },
@@ -144,10 +163,10 @@ fun RivoApp() {
             ) {
                 composable(Routes.HOME) {
                     HomeScreen(
-                        onOpenConfigs = { navController.navigate(Routes.CONFIGS) },
+                        onOpenConfigs = { navigateBottom(Routes.CONFIGS) },
                         onOpenLogs = { navController.navigate(Routes.LOGS) },
                         onOpenHistory = { navController.navigate(Routes.HISTORY) },
-                        onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                        onOpenSettings = { navigateBottom(Routes.SETTINGS) },
                         onOpenNotifications = { navController.navigate(Routes.LOGS) }
                     )
                 }
