@@ -66,8 +66,9 @@ abstract class ProxyTunnelEngine(protocol: Protocol, private val forcedVersion: 
 
         setState(EngineState.CONNECTING, "Contacting proxy ${config.host}:${config.port}")
         val started = System.currentTimeMillis()
+        val version = versionFor(config)
         try {
-            when (socksVersion) {
+            when (version) {
                 SocksVersion.SOCKS5 -> {
                     // Authenticate the session once so credentials are verified up-front.
                     val socket = openSocket(config.host, config.port, timeoutMs(config))
@@ -104,7 +105,7 @@ abstract class ProxyTunnelEngine(protocol: Protocol, private val forcedVersion: 
     override suspend fun openStream(host: String, port: Int): TunnelStream = withContext(Dispatchers.IO) {
         val config = this@ProxyTunnelEngine.config ?: throw IllegalStateException("Engine not connected")
         val timeout = timeoutMs(config)
-        val socket = when (socksVersion) {
+        val socket = when (versionFor(config)) {
             SocksVersion.SOCKS5 -> openChainedSocket(config, timeout).also { socks5Connect(it, host, port) }
             SocksVersion.SOCKS4 -> openChainedSocket(config, timeout).also { socks4Connect(it, host, port, config.username) }
             SocksVersion.HTTP -> openChainedSocket(config, timeout).also { httpConnect(it, host, port, config) }

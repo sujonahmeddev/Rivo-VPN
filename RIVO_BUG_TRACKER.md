@@ -1,6 +1,24 @@
 # RIVO VPN — Bug Tracker
 
-Last updated: 2026-11-19 · Branch: `arena/3332ff3f-rivo-vpn`
+Last updated: 2026-11-20 · Branch: `arena/e0af208c-rivo-vpn` (BUG-001 fixed on the previous branch, merged via PR #3)
+
+## BUG-002 — SOCKS4 advertised but unselectable (dead code) — FIXED (pending CI)
+**Severity:** high (advertised feature could never be used). `Socks4ProxyEngine`
+existed but `EngineFactory` always built the SOCKS5 engine and no config field
+selected SOCKS4. **Fix (`1ca43f7`):** dialect is config-driven
+(`extras["socksVersion"]`), share links stamp it (`socks4://` added), the
+Custom form has a SOCKS5/SOCKS4 selector, and validation rejects
+SOCKS4+password (no such auth exists). Loopback wire tests added. See
+`RIVO_REGRESSION_REPORT.md`.
+
+## BUG-003 — Custom DNSTT form could never produce a valid config — FIXED
+**Severity:** medium. The Custom form's DNSTT branch never asked for the SSH
+username/password `DnsSshEngine` requires, so anything saved there failed
+validation at connect time. SSH credential fields added.
+
+## BUG-004 — Custom DNSTT hints contradicted engine rules — FIXED
+**Severity:** low. "Resolver nameserver" placeholder showed an IP and the key
+hint said "base64" while the engine requires a 64-hex key. Hints corrected.
 
 ## BUG-001 — "Could not exclude engine socket from the VPN interface (protect failed)" — FIXED (pending CI + device retest)
 
