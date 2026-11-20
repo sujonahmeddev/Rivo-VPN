@@ -15,6 +15,9 @@ object RivoNotifications {
     const val NOTIFICATION_ID = 2401
 
     fun ensureChannel(context: Context) {
+        // Notification channels exist only on API 26+; below that NotificationCompat
+        // posts without a channel. Guarding prevents NoClassDefFoundError on API 24–25.
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O) return
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (manager.getNotificationChannel(CHANNEL_ID) == null) {
             val channel = NotificationChannel(CHANNEL_ID, "Rivo VPN connection", NotificationManager.IMPORTANCE_LOW).apply {
