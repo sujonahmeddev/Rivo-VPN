@@ -40,11 +40,15 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Open .rivo files directly from a file manager -->
+            <!-- Open .rivo files directly from a file manager. The file/content
+                 schemes are declared explicitly: this filter matches local files
+                 by extension (pathPattern), and lint requires a scheme wherever
+                 a path pattern is used. Matching behaviour is unchanged. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="file" />
+                <data android:scheme="content" />
                 <data android:mimeType="*/*" android:pathPattern=".*\\.rivo" />
                 <data android:mimeType="application/octet-stream" android:pathPattern=".*\\.rivo" />
             </intent-filter>

@@ -325,7 +325,11 @@ class DnsSshEngine : BaseTunnelEngine(Protocol.DNSTT) {
                 if (processExited(proc)) { exited = true; break }
                 Thread.sleep(50)
             }
-            if (!exited) runCatching { proc.destroyForcibly() }
+            if (!exited) runCatching {
+                // destroyForcibly() is API 26+; minSdk is 24, so fall back to a
+                // second destroy() on API 24–25 (best available force-kill).
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) proc.destroyForcibly() else proc.destroy()
+            }
         }
         drainer?.interrupt()
     }

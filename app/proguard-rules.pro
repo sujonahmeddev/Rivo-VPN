@@ -1,5 +1,5 @@
-# RIVO VPN ProGuard / R8 rules (release build currently runs with minify disabled;
-# these rules are correct and ready if minification is enabled later.)
+# Rivo VPN ProGuard / R8 rules — release build runs R8 with these rules
+# (isMinifyEnabled = true for release; debug is never minified).
 
 # kotlinx.serialization DTOs
 -keepattributes *Annotation*, InnerClasses
@@ -14,3 +14,18 @@
 # ZXing
 -keep class com.google.zxing.** { *; }
 -dontwarn com.google.zxing.**
+
+# gomobile-bound Xray-core (libv2ray.aar): Go calls back into these Java
+# classes by name through JNI — obfuscating them breaks the engine at runtime.
+-keep class go.** { *; }
+-keep class libv2ray.** { *; }
+-dontwarn go.**
+-dontwarn libv2ray.**
+
+# Room database + generated implementations are looked up reflectively.
+-keep class app.rivo.vpn.data.db.** { *; }
+-keep class androidx.room.** { *; }
+-dontwarn androidx.room.**
+
+# Engines are referenced reflectively in diagnostics/status surfaces.
+-keep class app.rivo.vpn.engine.** { *; }

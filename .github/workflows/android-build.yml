@@ -142,6 +142,54 @@ jobs:
             grep -o 'message="[^"]*"' "$f" | head -30 | sed 's/%/%25/g; s/\r//g; s/&quot;/"/g; s/&gt;/>/g; s/&lt;/</g' | cut -c1-400 | while IFS= read -r line; do echo "::error::$line"; done || true
           done
 
+      - name: Android lint (debug)
+        run: |
+          set +e
+          ./gradlew :app:lintDebug --stacktrace --no-daemon --console=plain > lint-output.log 2>&1
+          RC=$?
+          if [ $RC -ne 0 ]; then
+            echo "Lint failed with exit code $RC — surfacing ALL error-severity findings"
+            # The console log truncates; the XML report is complete. Parse it fully.
+            python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          for path in glob.glob("app/build/reports/lint-results-debug.xml"):
+              root = ET.parse(path).getroot()
+              errors = [i for i in root.iter("issue") if i.get("severity") == "Error"]
+              print(f"lint errors total: {len(errors)}")
+              for issue in errors:
+                  loc = next(issue.iter("location"), None)
+                  where = f"{loc.get('file')}:{loc.get('line')}" if loc is not None else "?"
+                  msg = (issue.get("message") or "").replace("%", "%25").replace("\r", "")[:350]
+                  print(f"::error::{where} [{issue.get('id')}] {msg}")
+          PY
+            grep -E 'Error:' lint-output.log | head -20 | while IFS= read -r line; do
+              clean=$(printf '%s' "$line" | sed 's/%/%25/g; s/\r//g' | cut -c1-400)
+              echo "::error::$clean"
+            done
+            echo "----- full lint error blocks (with lint explanations) -----"
+            python3 - <<'PY'
+          import re
+          text = open("lint-output.log", errors="replace").read()
+          for m in re.finditer(r"^[^\n]*: Error: [^\n]*$", text, re.M):
+              start = m.start()
+              block = text[start:start + 1800]
+              for line in block.splitlines()[:16]:
+                  clean = line.replace("%", "%25").replace("\r", "")[:400]
+                  print(f"::error::{clean}")
+          PY
+            exit $RC
+          fi
+
+      - name: Upload lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-report-${{ github.sha }}
+          path: |
+            app/build/reports/lint-results-debug.xml
+            app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore
+
       - name: Assemble debug APK
         run: ./gradlew :app:assembleDebug --stacktrace --no-daemon --console=plain
 

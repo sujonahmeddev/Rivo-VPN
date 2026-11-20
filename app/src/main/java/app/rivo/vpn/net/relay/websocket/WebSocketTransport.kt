@@ -21,6 +21,7 @@ import java.util.ArrayDeque
  *   - close handshake is honored;
  *   - no permessage-deflate (servers must not require it; compression would break byte framing).
  */
+@OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
 object WebSocketTransport {
 
     private const val WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
@@ -41,7 +42,7 @@ object WebSocketTransport {
     ): Socket {
         raw.soTimeout = connectTimeoutMs
         val key = ByteArray(16).also { SecureRandom().nextBytes(it) }
-        val secKey = java.util.Base64.getEncoder().encodeToString(key)
+        val secKey = kotlin.io.encoding.Base64.encode(key)
         val normalizedPath = if (path.startsWith("/")) path else "/$path"
 
         val request = buildString {
@@ -86,7 +87,7 @@ object WebSocketTransport {
     /** Pure helper (unit-tested): expected Sec-WebSocket-Accept for a client key. */
     fun expectedAccept(secKey: String): String {
         val sha1 = MessageDigest.getInstance("SHA-1").digest((secKey + WS_GUID).toByteArray(Charsets.US_ASCII))
-        return java.util.Base64.getEncoder().encodeToString(sha1)
+        return kotlin.io.encoding.Base64.encode(sha1)
     }
 
     fun verifyAccept(secKey: String, accept: String): Boolean =

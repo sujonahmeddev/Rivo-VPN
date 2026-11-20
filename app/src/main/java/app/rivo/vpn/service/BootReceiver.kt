@@ -31,7 +31,7 @@ class BootReceiver : BroadcastReceiver() {
                         val start = Intent(context, RivoVpnService::class.java)
                             .setAction(RivoVpnService.ACTION_CONNECT)
                             .putExtra(RivoVpnService.EXTRA_CONFIG_ID, activeId)
-                        context.startForegroundService(start)
+                        androidx.core.content.ContextCompat.startForegroundService(context, start)
                         AppLog.info("BootReceiver", "Auto-connect started for saved configuration")
                     } else {
                         AppLog.warn("BootReceiver", "Auto-connect skipped: VPN permission not granted")
