@@ -50,6 +50,8 @@ class RivoVpnService : VpnService() {
     @Volatile private var sessionStartedAt: Long = 0L
     @Volatile private var reconnectAttempt = 0
     @Volatile private var intentionallyStopped = false
+    /** True while [vpnInterface] is a kill-switch blockade TUN (no relay attached). */
+    @Volatile private var blockadeActive = false
     private var statsTicker: Job? = null
     private var reconnectJob: Job? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
@@ -69,7 +71,7 @@ class RivoVpnService : VpnService() {
                 val configId = intent.getStringExtra(EXTRA_CONFIG_ID)
                 startForeground(
                     RivoNotifications.NOTIFICATION_ID,
-                    RivoNotifications.build(this, "RIVO VPN", "Connecting…")
+                    RivoNotifications.build(this, "Rivo VPN", "Connecting…")
                 )
                 if (configId != null) connect(configId)
                 else {
@@ -92,6 +94,13 @@ class RivoVpnService : VpnService() {
     private fun connect(configId: String, isReconnect: Boolean = false) {
         reconnectJob = serviceScope.launch {
             intentionallyStopped = false
+            // A new connection attempt releases any kill-switch blockade TUN first.
+            if (blockadeActive) {
+                try { vpnInterface?.close() } catch (_: Exception) {}
+                vpnInterface = null
+                blockadeActive = false
+                AppLog.info("VpnService", "Kill-switch blockade released for a new connection attempt")
+            }
             VpnState.status.value = if (isReconnect) ConnectionStatus.RECONNECTING else ConnectionStatus.CONNECTING
             VpnState.errorMessage.value = null
             VpnState.publicIp.value = null
@@ -186,31 +195,28 @@ class RivoVpnService : VpnService() {
             val mtu = settings.mtu.coerceIn(576, 9000)
             val dns = settings.dns
             val builder = Builder()
-                .setSession("RIVO VPN")
+                .setSession("Rivo VPN")
                 .setMtu(mtu)
                 .addAddress("10.77.0.2", 32)
                 .addRoute("0.0.0.0", 0)
                 .setBlocking(true)
 
-            // Per-app routing. Android forbids mixing allowed/disallowed lists within one
-            // session, so the exclusion of RIVO itself is applied only when no allowed
-            // list is configured (VpnService always excludes the VPN's own UID anyway).
-            val selected = settings.perAppPackages - packageName
-            val includeMode = settings.perAppMode == "include"
-            if (settings.perAppEnabled && selected.isNotEmpty()) {
-                if (includeMode) {
-                    selected.forEach { pkg -> try { builder.addAllowedApplication(pkg) } catch (_: Exception) {} }
-                    AppLog.info("VpnService", "Per-app routing: include-only mode, ${selected.size} app(s)")
-                } else {
-                    try { builder.addDisallowedApplication(packageName) } catch (_: Exception) {}
-                    selected.forEach { pkg -> try { builder.addDisallowedApplication(pkg) } catch (_: Exception) {} }
-                    AppLog.info("VpnService", "Per-app routing: exclude mode, ${selected.size} app(s) bypass the tunnel")
-                }
+            // Per-app routing — resolved through the ONE central implementation
+            // (PerAppRouting) shared by the Per-App screen and Smart Split
+            // Tunneling. Android forbids mixing allowed/disallowed lists within
+            // one session; the resolver already accounts for that.
+            val routing = PerAppRouting.resolve(
+                enabled = settings.perAppEnabled,
+                mode = settings.perAppMode,
+                selected = settings.perAppPackages,
+                ownPackage = packageName
+            )
+            routing.allowed.forEach { pkg -> try { builder.addAllowedApplication(pkg) } catch (_: Exception) {} }
+            routing.disallowed.forEach { pkg -> try { builder.addDisallowedApplication(pkg) } catch (_: Exception) {} }
+            if (routing.mode == RoutingMode.ALL_APPS && settings.perAppEnabled) {
+                AppLog.warn("VpnService", "Per-app routing: ${routing.note}")
             } else {
-                if (settings.perAppEnabled && includeMode && selected.isEmpty()) {
-                    AppLog.warn("VpnService", "Per-app include mode with empty selection — tunnelling everything instead of tunnelling nothing")
-                }
-                try { builder.addDisallowedApplication(packageName) } catch (_: Exception) {}
+                AppLog.info("VpnService", "Per-app routing: ${routing.note}")
             }
 
             val resolverIp = dns.trim().takeIf { it.isNotEmpty() } ?: "1.1.1.1"
@@ -276,6 +282,7 @@ class RivoVpnService : VpnService() {
 
     private fun disconnectAndStop(result: SessionResult) {
         serviceScope.launch {
+            blockadeActive = false // explicit disconnect always releases the kill-switch blockade
             VpnState.status.value = ConnectionStatus.DISCONNECTING
             reconnectJob?.cancel()
             reconnectJob = null
@@ -328,6 +335,12 @@ class RivoVpnService : VpnService() {
 
     private fun failAndStop(message: String) {
         serviceScope.launch {
+            // Kill switch: if a LIVE session just died unexpectedly and the
+            // switch is armed, do not let traffic fall back to the open
+            // network — hold a blocking TUN instead (see KillSwitch.kt).
+            val hadLiveSession = sessionStartedAt > 0L && currentConfig != null
+            val settings = runCatching { graph.preferences.settings.first() }.getOrNull()
+
             statsTicker?.cancelAndJoin()
             statsTicker = null
             relay?.stop()
@@ -337,6 +350,38 @@ class RivoVpnService : VpnService() {
             val eng = engine
             engine = null
             try { eng?.let { withTimeoutOrNull(1500) { it.disconnect() }; it.cleanup() } } catch (_: Exception) {}
+
+            if (settings != null && hadLiveSession &&
+                KillSwitch.shouldBlock(settings.killSwitchEnabled, intentionallyStopped)
+            ) {
+                // establishTun applies per-app routing as well, so apps that
+                // bypassed the tunnel keep bypassing; only tunnel traffic is held.
+                val pfd = establishTun(settings)
+                if (pfd != null) {
+                    vpnInterface = pfd
+                    blockadeActive = true
+                    currentConfig = null
+                    sessionStartedAt = 0L
+                    val routing = PerAppRouting.resolve(
+                        settings.perAppEnabled, settings.perAppMode, settings.perAppPackages, packageName
+                    )
+                    VpnState.status.value = ConnectionStatus.BLOCKED
+                    VpnState.errorMessage.value = message
+                    VpnState.sessionStartedAt.value = null
+                    VpnState.speedDown.value = 0
+                    VpnState.speedUp.value = 0
+                    val text = KillSwitch.blockadeDescription(routing.mode)
+                    AppLog.error("VpnService", "Connection failed: $message — $text")
+                    runCatching {
+                        startForeground(
+                            RivoNotifications.NOTIFICATION_ID,
+                            RivoNotifications.build(this@RivoVpnService, "Rivo VPN — kill switch", text)
+                        )
+                    }
+                    return@launch // service stays alive, holding the blockade
+                }
+                AppLog.warn("VpnService", "Kill switch armed but the blocking interface could not be created")
+            }
 
             currentConfig = null
             sessionStartedAt = 0L
@@ -365,6 +410,20 @@ class RivoVpnService : VpnService() {
             override fun onAvailable(network: Network) {
                 // If we failed solely due to network loss and auto-reconnect is on, retry.
                 if (VpnState.status.value == ConnectionStatus.FAILED) scheduleReconnectIfEnabled()
+                // Kill-switch recovery: a network returned while the blockade is
+                // held — try to rebuild the real tunnel (releases the blockade).
+                if (VpnState.status.value == ConnectionStatus.BLOCKED && !intentionallyStopped) {
+                    val configId = VpnState.activeConfigId.value
+                    if (configId != null) {
+                        serviceScope.launch {
+                            val settings = runCatching { graph.preferences.settings.first() }.getOrNull()
+                            if (settings?.autoReconnect == true && VpnState.status.value == ConnectionStatus.BLOCKED) {
+                                AppLog.info("VpnService", "Network returned — kill-switch recovery reconnect")
+                                connect(configId, isReconnect = true)
+                            }
+                        }
+                    }
+                }
             }
         }
         try {
@@ -428,7 +487,7 @@ class RivoVpnService : VpnService() {
 
     private fun updateNotification(text: String) {
         try {
-            val notification = RivoNotifications.build(this, "RIVO VPN", text)
+            val notification = RivoNotifications.build(this, "Rivo VPN", text)
             val manager = getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager
             manager.notify(RivoNotifications.NOTIFICATION_ID, notification)
         } catch (_: Exception) { /* notification updates are best-effort */ }

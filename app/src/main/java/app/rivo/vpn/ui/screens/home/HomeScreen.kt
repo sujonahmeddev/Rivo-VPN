@@ -145,6 +145,7 @@ fun HomeScreen(
         ConnectionStatus.RECONNECTING -> RivoColors.Warning
         ConnectionStatus.DISCONNECTING -> RivoColors.SecondaryText
         ConnectionStatus.FAILED -> RivoColors.Error
+        ConnectionStatus.BLOCKED -> RivoColors.Error
     }
 
     Column(
@@ -168,7 +169,7 @@ fun HomeScreen(
             }
             Spacer(Modifier.size(10.dp))
             Column {
-                Text("RIVO VPN", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = RivoColors.PrimaryText, letterSpacing = 2.sp)
+                Text("Rivo VPN", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = RivoColors.PrimaryText, letterSpacing = 2.sp)
                 Text("Private · Encrypted · Fast", style = MaterialTheme.typography.labelSmall, color = RivoColors.SecondaryText)
             }
             Spacer(Modifier.weight(1f))
@@ -223,6 +224,7 @@ fun HomeScreen(
                             ConnectionStatus.RECONNECTING -> "Reconnecting…"
                             ConnectionStatus.DISCONNECTING -> "Disconnecting…"
                             ConnectionStatus.FAILED -> "Connection failed"
+                            ConnectionStatus.BLOCKED -> "Kill switch — traffic blocked"
                         },
                         style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = RivoColors.PrimaryText
                     )
@@ -233,6 +235,7 @@ fun HomeScreen(
                             ConnectionStatus.RECONNECTING -> "Network changed — rebuilding the tunnel"
                             ConnectionStatus.DISCONNECTING -> "Closing sessions and flushing state"
                             ConnectionStatus.FAILED -> "Tap the ring to try again"
+                            ConnectionStatus.BLOCKED -> "Tunnel down — tap the ring to reconnect, or disconnect to release"
                             else -> "Tap the ring to connect"
                         },
                         style = MaterialTheme.typography.labelSmall, color = RivoColors.SecondaryText,

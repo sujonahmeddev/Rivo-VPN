@@ -31,7 +31,15 @@ data class RivoSettings(
     val perAppEnabled: Boolean = false,
     val perAppMode: String = "exclude",   // "exclude" = selected apps bypass the tunnel; "include" = only selected apps use it
     val perAppPackages: Set<String> = emptySet(),
-    val themeDynamicColor: Boolean = false
+    val themeDynamicColor: Boolean = false,
+    // Kill switch: when a live session dies unexpectedly, hold a blocking TUN
+    // (traffic blackholed) instead of letting traffic leave unprotected.
+    // This is an app-level blockade, NOT Android Always-on VPN lockdown mode.
+    val killSwitchEnabled: Boolean = false,
+    // Auto-connect rules (evaluated by AutoConnectRules when networks appear)
+    val autoConnectWifi: Boolean = false,
+    val autoConnectMobile: Boolean = false,
+    val autoConnectSsids: Set<String> = emptySet()  // empty = any Wi-Fi (when wifi rule is on)
 )
 
 class PreferencesManager(private val context: Context) {
@@ -54,6 +62,10 @@ class PreferencesManager(private val context: Context) {
         val PER_APP_ENABLED = booleanPreferencesKey("per_app_enabled")
         val PER_APP_MODE = stringPreferencesKey("per_app_mode")
         val PER_APP_PACKAGES = stringSetPreferencesKey("per_app_packages")
+        val KILL_SWITCH = booleanPreferencesKey("kill_switch_enabled")
+        val AC_WIFI = booleanPreferencesKey("auto_connect_wifi")
+        val AC_MOBILE = booleanPreferencesKey("auto_connect_mobile")
+        val AC_SSIDS = stringSetPreferencesKey("auto_connect_ssids")
     }
 
     val settings: Flow<RivoSettings> = context.dataStore.data.map { p ->
@@ -74,7 +86,11 @@ class PreferencesManager(private val context: Context) {
             activeConfigId = p[Keys.ACTIVE_CONFIG]?.takeIf { it.isNotBlank() },
             perAppEnabled = p[Keys.PER_APP_ENABLED] ?: false,
             perAppMode = p[Keys.PER_APP_MODE] ?: "exclude",
-            perAppPackages = p[Keys.PER_APP_PACKAGES] ?: emptySet()
+            perAppPackages = p[Keys.PER_APP_PACKAGES] ?: emptySet(),
+            killSwitchEnabled = p[Keys.KILL_SWITCH] ?: false,
+            autoConnectWifi = p[Keys.AC_WIFI] ?: false,
+            autoConnectMobile = p[Keys.AC_MOBILE] ?: false,
+            autoConnectSsids = p[Keys.AC_SSIDS] ?: emptySet()
         )
     }
 
@@ -99,6 +115,10 @@ class PreferencesManager(private val context: Context) {
         val current = it[Keys.PER_APP_PACKAGES] ?: emptySet()
         it[Keys.PER_APP_PACKAGES] = if (selected) current + packageName else current - packageName
     }
+    suspend fun setKillSwitchEnabled(value: Boolean) = update { it[Keys.KILL_SWITCH] = value }
+    suspend fun setAutoConnectWifi(value: Boolean) = update { it[Keys.AC_WIFI] = value }
+    suspend fun setAutoConnectMobile(value: Boolean) = update { it[Keys.AC_MOBILE] = value }
+    suspend fun setAutoConnectSsids(value: Set<String>) = update { it[Keys.AC_SSIDS] = value.map { s -> s.trim() }.filter { s -> s.isNotEmpty() }.toSet() }
 
     private suspend fun update(block: suspend (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
         context.dataStore.edit { block(it) }

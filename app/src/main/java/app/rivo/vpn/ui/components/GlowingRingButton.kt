@@ -79,6 +79,7 @@ fun GlowingRingButton(
         ConnectionStatus.RECONNECTING -> RivoColors.Warning
         ConnectionStatus.DISCONNECTING -> RivoColors.SecondaryText
         ConnectionStatus.FAILED -> RivoColors.Error
+        ConnectionStatus.BLOCKED -> RivoColors.Error
     }
     val ringColorSecondary = when (status) {
         ConnectionStatus.DISCONNECTED, ConnectionStatus.CONNECTING -> RivoColors.SecondaryPurple
@@ -86,6 +87,7 @@ fun GlowingRingButton(
         ConnectionStatus.RECONNECTING -> Color(0xFFF5C575)
         ConnectionStatus.DISCONNECTING -> Color(0xFFB9B4C7)
         ConnectionStatus.FAILED -> Color(0xFFFF8A97)
+        ConnectionStatus.BLOCKED -> Color(0xFFFF8A97)
     }
 
     val pulseScale = if (animationsEnabled) pulse else 1f
@@ -186,6 +188,7 @@ fun GlowingRingButton(
                         ConnectionStatus.RECONNECTING -> "RELINKING"
                         ConnectionStatus.DISCONNECTING -> "CLOSING"
                         ConnectionStatus.FAILED -> "RETRY"
+                        ConnectionStatus.BLOCKED -> "BLOCKED"
                     },
                     style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp, letterSpacing = 3.sp),
                     fontWeight = FontWeight.ExtraBold,

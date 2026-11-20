@@ -174,7 +174,7 @@ fun PerAppScreen(onBack: () -> Unit) {
         }
         Text(
             if (includeMode) "Only the apps ticked below will use the VPN tunnel. All other apps connect directly."
-            else "Ticked apps connect directly; all other traffic uses the VPN tunnel. RIVO itself always connects directly.",
+            else "Ticked apps connect directly; all other traffic uses the VPN tunnel. Rivo VPN itself always connects directly.",
             style = MaterialTheme.typography.bodySmall,
             color = RivoColors.SecondaryText,
             modifier = Modifier.padding(horizontal = 18.dp, vertical = 2.dp)

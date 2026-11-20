@@ -23,8 +23,9 @@ class RivoApplication : Application() {
         DnsttRuntime.attach(this)
         DnsttRuntime.logBinaryState()
         graph = AppGraph(this)
+        app.rivo.vpn.service.AutoConnectManager.start(this, graph)
         scheduleSubscriptionRefresh()
-        AppLog.info("App", "RIVO VPN starting (pid ${android.os.Process.myPid()})")
+        AppLog.info("App", "Rivo VPN starting (pid ${android.os.Process.myPid()})")
     }
 
     /**

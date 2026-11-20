@@ -81,7 +81,7 @@ object RivoContainer {
         val payload = RivoPayload(
             createdAt = now,
             expiresAt = request.expiresAt,
-            title = request.title.ifBlank { "RIVO backup" },
+            title = request.title.ifBlank { "Rivo backup" },
             configurations = request.configurations
         )
         val payloadBytes = json.encodeToString(RivoPayload.serializer(), payload).toByteArray(Charsets.UTF_8)

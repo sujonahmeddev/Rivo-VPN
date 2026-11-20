@@ -56,6 +56,7 @@ val TOOLS = listOf(
     ToolSpec("netinfo", "Network Information", "Transport, link, addresses", Icons.Filled.Wifi),
     ToolSpec("diagnostics", "Connection Diagnostics", "End-to-end health checks", Icons.Filled.Build),
     ToolSpec("validate", "Config Validator", "Validate a saved or pasted config", Icons.Filled.CheckCircle),
+    ToolSpec("tester", "Config Tester", "11-stage diagnostic of a saved config", Icons.Filled.Build),
     ToolSpec("json", "JSON Validator", "Syntax & error position report", Icons.Filled.Code)
 )
 

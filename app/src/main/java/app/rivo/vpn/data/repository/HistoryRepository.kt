@@ -51,7 +51,7 @@ class LogsRepository(private val dao: app.rivo.vpn.data.db.LogDao) {
     suspend fun exportText(): String {
         val all = dao.getAll()
         return buildString {
-            appendLine("# RIVO VPN — connection log export")
+            appendLine("# Rivo VPN — connection log export")
             appendLine("# generated: ${java.util.Date()}")
             all.forEach { entry ->
                 appendLine("${java.util.Date(entry.timestamp)} [${entry.level}] ${entry.tag}: ${entry.message}")

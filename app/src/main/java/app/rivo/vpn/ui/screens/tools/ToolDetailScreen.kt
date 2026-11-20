@@ -51,7 +51,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.rivo.vpn.RivoApplication
+import app.rivo.vpn.net.tools.ConfigTester
 import app.rivo.vpn.net.tools.ConnectionDiagnostics
+import app.rivo.vpn.net.tools.StageStatus
 import app.rivo.vpn.net.tools.DnsLookupClient
 import app.rivo.vpn.net.tools.DnsPacket
 import app.rivo.vpn.net.tools.HostChecker
@@ -90,6 +92,7 @@ fun ToolDetailScreen(toolId: String, onBack: () -> Unit) {
                 "netinfo" -> NetworkInfoTool()
                 "diagnostics" -> DiagnosticsTool()
                 "validate" -> ConfigValidatorTool()
+                "tester" -> ConfigTesterTool()
                 "json" -> JsonValidatorTool()
                 else -> Text("Unknown tool", color = RivoColors.Error)
             }
@@ -652,6 +655,99 @@ private fun JsonValidatorTool() {
         Spacer(Modifier.height(8.dp))
         ResultCard {
             Text(text, style = MaterialTheme.typography.bodySmall, color = if (ok) RivoColors.Success else RivoColors.Error)
+        }
+    }
+}
+
+
+// ------------------------------------------------------------ config tester
+
+@Composable
+private fun ConfigTesterTool() {
+    val context = LocalContext.current
+    val graph = (context.applicationContext as RivoApplication).graph
+    val scope = rememberCoroutineScope()
+    var configs by remember { mutableStateOf<List<app.rivo.vpn.core.model.VpnConfig>>(emptyList()) }
+    var selectedId by remember { mutableStateOf<String?>(null) }
+    var results by remember { mutableStateOf<List<app.rivo.vpn.net.tools.StageResult>?>(null) }
+    var running by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        configs = graph.configRepository.getAll()
+        if (selectedId == null) selectedId = configs.firstOrNull()?.id
+    }
+
+    Text(
+        "Runs eleven real stages against a saved configuration: syntax, required fields, format, cross-field validation, DNS resolution, reachability, engine init, handshake, authentication, tunnel establishment and traffic forwarding. A stage only passes if it actually executed. While a VPN session is active the network stages are blocked — the tester never interrupts your connection.",
+        style = MaterialTheme.typography.bodyMedium, color = RivoColors.SecondaryText
+    )
+    Spacer(Modifier.height(12.dp))
+
+    if (configs.isEmpty()) {
+        InfoNote("No saved configurations yet — import or create one in the Configs tab first.")
+        return
+    }
+
+    configs.forEach { config ->
+        val isSelected = config.id == selectedId
+        Row(
+            Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(if (isSelected) RivoColors.SoftPurple else Color.Transparent)
+                .clickable { selectedId = config.id; results = null }
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(config.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = RivoColors.PrimaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("${config.protocol.label} · ${config.endpointSummary()}", style = MaterialTheme.typography.labelSmall, color = RivoColors.SecondaryText)
+            }
+            if (isSelected) Icon(Icons.Filled.CheckCircle, contentDescription = "Selected", tint = RivoColors.PrimaryPurple, modifier = Modifier.size(18.dp))
+        }
+    }
+
+    Spacer(Modifier.height(12.dp))
+    ActionButton(if (running) "Testing…" else "Run full test", running) {
+        val config = configs.find { it.id == selectedId } ?: return@ActionButton
+        running = true
+        results = null
+        scope.launch {
+            results = ConfigTester.run(config)
+            running = false
+        }
+    }
+
+    results?.let { list ->
+        Spacer(Modifier.height(16.dp))
+        GlassCard(Modifier.fillMaxWidth(), radius = 18.dp) {
+            Column(Modifier.padding(16.dp)) {
+                Text(ConfigTester.verdict(list), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = RivoColors.PrimaryText)
+                Spacer(Modifier.height(8.dp))
+                list.forEach { result ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.Top) {
+                        val (chipColor, label) = when (result.status) {
+                            StageStatus.PASS -> RivoColors.Success to "PASS"
+                            StageStatus.FAIL -> RivoColors.Error to "FAIL"
+                            StageStatus.WARNING -> RivoColors.Warning to "WARN"
+                            StageStatus.NOT_TESTED -> RivoColors.SecondaryText to "NOT TESTED"
+                            StageStatus.BLOCKED -> RivoColors.PrimaryPurple to "BLOCKED"
+                        }
+                        Box(
+                            Modifier.clip(RoundedCornerShape(8.dp)).background(chipColor.copy(alpha = 0.15f)).padding(horizontal = 8.dp, vertical = 3.dp)
+                        ) {
+                            Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = chipColor)
+                        }
+                        Spacer(Modifier.size(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(result.stage.label, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = RivoColors.PrimaryText)
+                            Text(result.detail, style = MaterialTheme.typography.labelSmall, color = RivoColors.SecondaryText)
+                            result.suggestion?.let {
+                                Text("Fix: $it", style = MaterialTheme.typography.labelSmall, color = RivoColors.PrimaryPurpleDark)
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
