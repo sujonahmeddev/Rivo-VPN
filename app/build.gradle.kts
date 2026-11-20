@@ -74,7 +74,18 @@ android {
             excludes += "META-INF/INDEX.LIST"
         }
     }
-    testOptions { unitTests.isReturnDefaultValues = true }
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+        unitTests.all {
+            // Full stack traces in CI logs: the compact one-line summaries hide the
+            // actual assertion messages, which made remote diagnosis impossible.
+            it.testLogging {
+                events("passed", "failed", "skipped")
+                exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+                showStandardStreams = false
+            }
+        }
+    }
 }
 
 dependencies {

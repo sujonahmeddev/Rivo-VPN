@@ -196,12 +196,20 @@ class ProxyEngineIntegrationTest {
 
     private fun assertEcho(engine: TunnelEngine, echoPort: Int) {
         runBlocking {
-            val stream = engine.openStream("127.0.0.1", echoPort)
-            val payload = "rivo-loopback-check".toByteArray(Charsets.UTF_8)
-            stream.output.write(payload); stream.output.flush()
-            val reply = readExact(stream.input, payload.size)
-            assertEquals(String(payload, Charsets.UTF_8), String(reply, Charsets.UTF_8))
-            stream.close()
+            try {
+                val stream = engine.openStream("127.0.0.1", echoPort)
+                val payload = "rivo-loopback-check".toByteArray(Charsets.UTF_8)
+                stream.output.write(payload); stream.output.flush()
+                val reply = readExact(stream.input, payload.size)
+                assertEquals(String(payload, Charsets.UTF_8), String(reply, Charsets.UTF_8))
+                stream.close()
+            } catch (e: Exception) {
+                throw AssertionError(
+                    "echo through ${engine.protocol} failed: ${e.javaClass.simpleName}: ${e.message}; " +
+                        "engine status=${engine.getStatus()}; engine logs=${engine.getLogs().map { "${it.level}:${it.message}" }}",
+                    e
+                )
+            }
         }
     }
 
@@ -277,10 +285,13 @@ class ProxyEngineIntegrationTest {
         val config = socksConfig(1080, username = "alice", password = "secret", version = "4")
         runBlocking {
             val validation = engine.validateConfiguration(config)
-            assertTrue(!validation.valid)
-            assertTrue(validation.errors.any { it.contains("SOCKS4 does not support password") })
+            assertTrue("SOCKS4+password must be invalid, errors=${validation.errors}", !validation.valid)
+            assertTrue(
+                "expected the SOCKS4 password rule, errors=${validation.errors}",
+                validation.errors.any { it.contains("SOCKS4 does not support password") }
+            )
             val result = engine.connect(config)
-            assertTrue(!result.success)
+            assertTrue("SOCKS4+password must not connect, error=${result.error}", !result.success)
         }
     }
 
