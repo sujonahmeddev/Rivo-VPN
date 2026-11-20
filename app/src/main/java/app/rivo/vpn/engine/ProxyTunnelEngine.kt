@@ -106,7 +106,17 @@ abstract class ProxyTunnelEngine(protocol: Protocol, private val forcedVersion: 
         val config = this@ProxyTunnelEngine.config ?: throw IllegalStateException("Engine not connected")
         val timeout = timeoutMs(config)
         val socket = when (versionFor(config)) {
-            SocksVersion.SOCKS5 -> openChainedSocket(config, timeout).also { socks5Connect(it, host, port) }
+            SocksVersion.SOCKS5 -> openChainedSocket(config, timeout).also { chained ->
+                // RFC 1928: every new connection starts with the greeting/auth
+                // negotiation. openStream previously skipped it and sent CONNECT
+                // directly — the connect() probe greets on a throwaway socket, which
+                // masked the bug: any spec-compliant server waits for the greeting
+                // and the flow hung until timeout. With chaining, the upstream leg
+                // was already negotiated inside openChainedSocket; the target proxy
+                // still needs its own greeting here.
+                socks5Greeting(chained, config.username, config.password)
+                socks5Connect(chained, host, port)
+            }
             SocksVersion.SOCKS4 -> openChainedSocket(config, timeout).also { socks4Connect(it, host, port, config.username) }
             SocksVersion.HTTP -> openChainedSocket(config, timeout).also { httpConnect(it, host, port, config) }
         }

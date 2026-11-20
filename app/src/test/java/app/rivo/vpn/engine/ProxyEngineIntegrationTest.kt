@@ -285,7 +285,10 @@ class ProxyEngineIntegrationTest {
         val config = socksConfig(1080, username = "alice", password = "secret", version = "4")
         runBlocking {
             val validation = engine.validateConfiguration(config)
-            assertTrue("SOCKS4+password must be invalid, errors=${validation.errors}", !validation.valid)
+            assertTrue(
+                "SOCKS4+password must be invalid, errors=${validation.errors}, extras=${config.extras}, engine=${engine.javaClass.name}",
+                !validation.valid
+            )
             assertTrue(
                 "expected the SOCKS4 password rule, errors=${validation.errors}",
                 validation.errors.any { it.contains("SOCKS4 does not support password") }
