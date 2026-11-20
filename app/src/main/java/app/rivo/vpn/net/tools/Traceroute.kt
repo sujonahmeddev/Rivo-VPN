@@ -54,7 +54,11 @@ object Traceroute {
                 .redirectErrorStream(true)
                 .start()
             val output = BufferedReader(InputStreamReader(process.inputStream)).use { it.readText() }
-            process.waitFor(2, TimeUnit.SECONDS)
+            // Process.waitFor(timeout, unit) is API 26+; wait on a side thread instead (minSdk 24).
+            val waiter = Thread { runCatching { process.waitFor() } }
+            waiter.start()
+            waiter.join(2_000)
+            if (waiter.isAlive) runCatching { process.destroy() }
             output
         } catch (e: Exception) {
             ""

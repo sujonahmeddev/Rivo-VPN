@@ -148,13 +148,22 @@ jobs:
           ./gradlew :app:lintDebug --stacktrace --no-daemon --console=plain > lint-output.log 2>&1
           RC=$?
           if [ $RC -ne 0 ]; then
-            echo "Lint failed with exit code $RC — surfacing findings as annotations"
-            grep -E 'Error:|error:' lint-output.log | head -60 | while IFS= read -r line; do
+            echo "Lint failed with exit code $RC — surfacing ALL error-severity findings"
+            # The console log truncates; the XML report is complete. Parse it fully.
+            python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          for path in glob.glob("app/build/reports/lint-results-debug.xml"):
+              root = ET.parse(path).getroot()
+              errors = [i for i in root.iter("issue") if i.get("severity") == "Error"]
+              print(f"lint errors total: {len(errors)}")
+              for issue in errors:
+                  loc = next(issue.iter("location"), None)
+                  where = f"{loc.get('file')}:{loc.get('line')}" if loc is not None else "?"
+                  msg = (issue.get("message") or "").replace("%", "%25").replace("\r", "")[:350]
+                  print(f"::error::{where} [{issue.get('id')}] {msg}")
+          PY
+            grep -E 'Error:' lint-output.log | head -20 | while IFS= read -r line; do
               clean=$(printf '%s' "$line" | sed 's/%/%25/g; s/\r//g' | cut -c1-400)
-              echo "::error::$clean"
-            done
-            tail -20 lint-output.log | while IFS= read -r line; do
-              clean=$(printf '%s' "$line" | sed 's/%/%25/g; s/\r//g' | cut -c1-300)
               echo "::error::$clean"
             done
             exit $RC
