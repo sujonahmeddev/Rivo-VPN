@@ -37,6 +37,9 @@ android {
         if (hasReleaseSigning) {
             create("release") {
                 storeFile = file(releaseStoreFile!!)
+                // CI keystore is PKCS#12 (generated with OpenSSL); be explicit so
+                // the type never depends on the runner JDK's default.
+                storeType = "PKCS12"
                 storePassword = releaseStorePassword
                 keyAlias = releaseKeyAlias
                 keyPassword = releaseKeyPassword
@@ -58,6 +61,15 @@ android {
             isMinifyEnabled = true
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
+            } else {
+                // No owner release key in CI/board yet: fall back to the standard
+                // debug signing so the release APK is still installable/sharable.
+                // Android forbids installing an unsigned APK. The moment the
+                // owner sets RELEASE_KEYSTORE_* secrets this branch is bypassed
+                // and every release is signed with the real key automatically.
+                // NOTE: a debug-signed APK cannot be upgraded in place to a
+                // real-key-signed one (different certificate) — uninstall first.
+                signingConfig = signingConfigs.getByName("debug")
             }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
