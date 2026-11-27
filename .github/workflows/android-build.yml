@@ -153,8 +153,11 @@ jobs:
             exit $RC
           fi
 
+      # Diagnostics only: published on failure (when it matters). Never a build
+      # gate — artifact storage quota exhaustion must not fail verification.
       - name: Upload lint report
-        if: always()
+        if: failure()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: lint-report-${{ github.sha }}
@@ -180,7 +183,10 @@ jobs:
             echo "::notice::debug apk sha256=$(sha256sum "$f" | awk '{print $1}') file=$(basename "$f")"
           done
 
+      # Publishing step (not a verification gate): quota exhaustion in the
+      # artifact store must not fail an otherwise green build.
       - name: Upload debug APK
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: rivo-vpn-debug-${{ github.sha }}
@@ -214,6 +220,7 @@ jobs:
           done
 
       - name: Upload release APK
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: rivo-vpn-release-${{ github.sha }}
