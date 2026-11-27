@@ -78,7 +78,6 @@ fun SettingsScreen(
     onOpenDeviceAccess: () -> Unit,
     onOpenAbout: () -> Unit,
     onOpenLogs: () -> Unit,
-    onOpenSubscriptions: () -> Unit,
     onOpenPerApp: () -> Unit,
     onOpenSplitTunneling: () -> Unit,
     onBackup: () -> Unit,
@@ -204,8 +203,6 @@ fun SettingsScreen(
         RivoSectionLabel("Config Management")
         GlassCard(Modifier.fillMaxWidth().padding(top = 8.dp), radius = 18.dp) {
             Column {
-                NavRow(Icons.Filled.RssFeed, "Subscriptions", "Auto-updating share-link feeds (v2rayNG-compatible)", onOpenSubscriptions)
-                RowDivider()
                 InfoRow(Icons.Filled.FolderSpecial, "Import duplicates", "Identical configurations (same protocol, host, port, user and SNI/path) are skipped automatically on import.")
                 RowDivider()
                 ToggleRow(Icons.Filled.FolderSpecial, "Password-protect exports", "New .rivo exports require a password by default", settings.exportPasswordProtection) {

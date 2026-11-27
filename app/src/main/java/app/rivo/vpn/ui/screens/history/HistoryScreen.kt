@@ -160,7 +160,7 @@ private fun HistoryRow(entry: HistoryEntity) {
         ProtocolBadge(
                 app.rivo.vpn.core.model.Protocol.entries.firstOrNull { it.label == entry.protocol }
                     ?: app.rivo.vpn.core.model.Protocol.fromName(entry.protocol)
-                    ?: app.rivo.vpn.core.model.Protocol.SSH
+                    ?: app.rivo.vpn.core.model.Protocol.DNSTT
             )
     }
 }

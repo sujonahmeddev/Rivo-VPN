@@ -43,8 +43,8 @@ class RoutesNavigationTest {
         // Entering any of these with the tab policy would be as wrong as the
         // original bug in reverse; they must stay plain push/pop destinations.
         listOf(
-            Routes.CUSTOM, Routes.DEVICE_ACCESS, Routes.LOGS, Routes.HISTORY,
-            Routes.ABOUT, Routes.QR, Routes.DNSTT_SSH, Routes.SUBSCRIPTIONS,
+            Routes.DEVICE_ACCESS, Routes.LOGS, Routes.HISTORY,
+            Routes.ABOUT, Routes.DNSTT_SSH,
             Routes.PER_APP, Routes.SPLIT,
             Routes.collectionDetail("x"), Routes.export("all"), Routes.tool("ping")
         ).forEach { route -> assertFalse("route $route must not be a tab route", Routes.isTabRoute(route)) }

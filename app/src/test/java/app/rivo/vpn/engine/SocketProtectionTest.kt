@@ -25,7 +25,7 @@ import java.net.Socket
 class SocketProtectionTest {
 
     /** Minimal engine exposing the protected-socket helpers for direct testing. */
-    private class TestEngine : BaseTunnelEngine(Protocol.SOCKS_PROXY) {
+    private class TestEngine : BaseTunnelEngine(Protocol.DNSTT) {
         override suspend fun validateConfiguration(config: VpnConfig): ValidationResult = ValidationResult.ok()
         override suspend fun connect(config: VpnConfig): ConnectionResult = ConnectionResult(true)
         override suspend fun openStream(host: String, port: Int): TunnelStream =

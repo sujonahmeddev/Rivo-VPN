@@ -70,11 +70,6 @@ object ConfigTester {
         val syntaxProblems = mutableListOf<String>()
         if (config.host.contains("://")) syntaxProblems += "host must not include a scheme"
         if (config.host.any { it.isWhitespace() }) syntaxProblems += "host contains whitespace"
-        if (config.protocol == Protocol.RAW_XRAY) {
-            val raw = config.extras["rawJson"].orEmpty()
-            if (raw.isBlank()) syntaxProblems += "RAW configuration has no JSON body"
-            else runCatching { org.json.JSONObject(raw) }.onFailure { syntaxProblems += "JSON body does not parse: ${it.message}" }
-        }
         out += if (syntaxProblems.isEmpty())
             StageResult(TestStage.SYNTAX, StageStatus.PASS, "Configuration structure parses")
         else
@@ -171,10 +166,7 @@ object ConfigTester {
         try {
             if (connectResult?.success == true) {
                 results += StageResult(TestStage.HANDSHAKE, StageStatus.PASS, "Engine handshake completed" + (connectResult.latencyMs?.let { " in ${it} ms" } ?: ""))
-                results += if (config.username.isBlank() && (config.protocol == Protocol.SOCKS_PROXY || config.protocol == Protocol.HTTP_PROXY))
-                    StageResult(TestStage.AUTHENTICATION, StageStatus.WARNING, "Connected without credentials — this server accepts unauthenticated access", "Confirm the server is meant to be public; anyone can use it")
-                else
-                    StageResult(TestStage.AUTHENTICATION, StageStatus.PASS, "Engine authenticated successfully")
+                results += StageResult(TestStage.AUTHENTICATION, StageStatus.PASS, "Engine authenticated successfully")
             } else {
                 val error = Redactor.redact(connectResult?.error ?: "engine did not respond within 20 s")
                 results += StageResult(TestStage.HANDSHAKE, StageStatus.FAIL, error, "Check server address/port, credentials and that the server speaks ${config.protocol.label}")

@@ -51,12 +51,8 @@ fun ProtocolBadge(protocol: Protocol, modifier: Modifier = Modifier) {
 }
 
 private fun protocolColors(protocol: Protocol): Pair<Color, Color> = when (protocol.category) {
-    "Proxy" -> Color(0xFFE7F7EF) to Color(0xFF16A36A)
-    "Tunnel" -> RivoColors.SoftPurple to RivoColors.PrimaryPurpleDark
-    "V2Ray" -> Color(0xFFF0EAFF) to RivoColors.PrimaryPurple
-    "Shadowsocks" -> Color(0xFFE8F0FF) to Color(0xFF2F5FD0)
+    // DNSTT + SSH is the only protocol; its category is "DNS Tunnel".
     "DNS Tunnel" -> Color(0xFFFFF4E0) to Color(0xFFB06C00)
-    "VPN" -> Color(0xFFE9FBFF) to Color(0xFF087E8B)
     else -> RivoColors.SoftPurple to RivoColors.PrimaryPurple
 }
 

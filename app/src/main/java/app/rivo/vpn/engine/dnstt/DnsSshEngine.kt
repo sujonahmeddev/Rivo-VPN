@@ -186,7 +186,7 @@ class DnsSshEngine : BaseTunnelEngine(Protocol.DNSTT) {
         }
 
         // 3) SSH over the tunnel (same engine, 127.0.0.1 endpoint).
-        val sshEngine = SshTunnelEngine(Protocol.SSH, SshTunnelEngine.Transport.PLAIN).also { delegate ->
+        val sshEngine = SshTunnelEngine().also { delegate ->
             // Route the delegate's sockets outside the VPN interface as well.
             protector?.let { protect -> delegate.attachProtector(protect) }
         }

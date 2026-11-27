@@ -3,7 +3,6 @@ package app.rivo.vpn.ui.screens.configs
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.rivo.vpn.AppGraph
-import app.rivo.vpn.core.model.Protocol
 import app.rivo.vpn.core.model.VpnConfig
 import app.rivo.vpn.data.db.CollectionEntity
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,7 +15,6 @@ import kotlinx.coroutines.launch
 enum class SortMode(val label: String) {
     UPDATED("Recently updated"),
     NAME("Name (A–Z)"),
-    PROTOCOL("Protocol"),
     FAVORITES("Favorites first")
 }
 
@@ -26,7 +24,6 @@ data class ConfigsUiState(
     val collections: List<CollectionEntity> = emptyList(),
     val activeConfigId: String? = null,
     val query: String = "",
-    val protocol: Protocol? = null,
     val favoritesOnly: Boolean = false,
     val sortMode: SortMode = SortMode.UPDATED,
     val collectionCounts: Map<String, Int> = emptyMap()
@@ -35,7 +32,6 @@ data class ConfigsUiState(
 class ConfigsViewModel(private val graph: AppGraph) : ViewModel() {
 
     val query = MutableStateFlow("")
-    val selectedProtocol = MutableStateFlow<Protocol?>(null)
     val favoritesOnly = MutableStateFlow(false)
     val sortMode = MutableStateFlow(SortMode.UPDATED)
     val selectionMode = MutableStateFlow(false)
@@ -47,13 +43,11 @@ class ConfigsViewModel(private val graph: AppGraph) : ViewModel() {
         graph.configRepository.observeAll(),
         graph.collectionRepository.observeAll(),
         query,
-        selectedProtocol,
         combine(favoritesOnly, sortMode, activeConfigId) { fav, sort, active -> Triple(fav, sort, active) }
-    ) { allConfigs, collections, q, protocol, (favOnly, sort, active) ->
+    ) { allConfigs, collections, q, (favOnly, sort, active) ->
         val needle = q.trim().lowercase()
         var filtered = allConfigs.filter { c ->
-            (protocol == null || c.protocol == protocol) &&
-                (!favOnly || c.favorite) &&
+            (!favOnly || c.favorite) &&
                 (needle.isEmpty() ||
                     c.name.lowercase().contains(needle) ||
                     c.host.lowercase().contains(needle) ||
@@ -64,7 +58,6 @@ class ConfigsViewModel(private val graph: AppGraph) : ViewModel() {
         filtered = when (sort) {
             SortMode.UPDATED -> filtered.sortedByDescending { it.updatedAt }
             SortMode.NAME -> filtered.sortedBy { it.name.lowercase() }
-            SortMode.PROTOCOL -> filtered.sortedBy { it.protocol.label }
             SortMode.FAVORITES -> filtered.sortedWith(compareByDescending<VpnConfig> { it.favorite }.thenByDescending { it.updatedAt })
         }
         val counts = allConfigs.mapNotNull { it.collectionId }.groupingBy { it }.eachCount()
@@ -74,7 +67,6 @@ class ConfigsViewModel(private val graph: AppGraph) : ViewModel() {
             collections = collections,
             activeConfigId = active,
             query = q,
-            protocol = protocol,
             favoritesOnly = favOnly,
             sortMode = sort,
             collectionCounts = counts
@@ -88,7 +80,6 @@ class ConfigsViewModel(private val graph: AppGraph) : ViewModel() {
     }
 
     fun setQuery(value: String) { query.value = value }
-    fun toggleProtocol(protocol: Protocol?) { selectedProtocol.value = if (selectedProtocol.value == protocol) null else protocol }
     fun toggleFavoritesOnly() { favoritesOnly.value = !favoritesOnly.value }
     fun setSortMode(mode: SortMode) { sortMode.value = mode }
 

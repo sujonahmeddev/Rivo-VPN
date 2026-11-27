@@ -13,7 +13,7 @@ import org.junit.Test
 private fun testConfig(name: String = "Test config", host: String = "vpn.example.com", port: Int = 22, password: String = "s3cret-password") =
     VpnConfig(
         name = name,
-        protocol = Protocol.SSH,
+        protocol = Protocol.DNSTT,
         host = host,
         port = port,
         username = "alice",

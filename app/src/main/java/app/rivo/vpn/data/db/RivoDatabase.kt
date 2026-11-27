@@ -9,10 +9,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ConfigurationEntity::class,
         CollectionEntity::class,
         HistoryEntity::class,
-        LogEntity::class,
-        SubscriptionEntity::class
+        LogEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class RivoDatabase : RoomDatabase() {
@@ -20,7 +19,6 @@ abstract class RivoDatabase : RoomDatabase() {
     abstract fun collectionDao(): CollectionDao
     abstract fun historyDao(): HistoryDao
     abstract fun logDao(): LogDao
-    abstract fun subscriptionDao(): SubscriptionDao
 
     companion object {
         /** v1 → v2: additive only — creates the subscriptions table, keeps all user data. */
@@ -38,6 +36,21 @@ abstract class RivoDatabase : RoomDatabase() {
                         "`addedAt` INTEGER NOT NULL, " +
                         "PRIMARY KEY(`id`))"
                 )
+            }
+        }
+
+        /**
+         * v2 → v3: the subscription feature was removed together with every
+         * non-DNSTT protocol (subscriptions delivered share-link configs for
+         * protocols this app no longer ships). Drops only the subscriptions
+         * table; configurations, collections, history and logs are untouched.
+         * Legacy configuration rows naming removed protocols stay in the
+         * configurations table but are filtered out on load
+         * (see ConfigRepository.toDomain) — never silently relabelled.
+         */
+        val MIGRATION_2_3: androidx.room.migration.Migration = object : androidx.room.migration.Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP TABLE IF EXISTS `subscriptions`")
             }
         }
     }

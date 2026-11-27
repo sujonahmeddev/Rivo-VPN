@@ -42,13 +42,6 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-gradle-
 
-      - name: Cache Xray engine binary
-        uses: actions/cache@v4
-        with:
-          path: app/libs
-          key: rivo-libv2ray-v26.11.9-${{ hashFiles('.github/workflows/android-build.yml') }}
-          restore-keys: rivo-libv2ray-v26.11.9-
-
       - name: Set up Go (for the source-built dnstt client)
         uses: actions/setup-go@v5
         with:
@@ -85,26 +78,6 @@ jobs:
             done
             exit 1
           fi
-
-      - name: Fetch Xray engine binary (pinned release, checksum-verified)
-        env:
-          LIBV2RAY_AAR_SHA256: "cdfef146218233a31a8b52c8b1016557730d3b63fc121d4c84cacea50e669155"
-        run: |
-          set -e
-          if [ -f app/libs/libv2ray.aar ]; then
-            echo "using cached libv2ray.aar"
-          else
-            mkdir -p app/libs
-            URL="https://github.com/2dust/AndroidLibXrayLite/releases/download/v26.11.9/libv2ray.aar"
-            echo "downloading $URL"
-            curl -fL --retry 3 --retry-delay 5 -o app/libs/libv2ray.aar "$URL"
-          fi
-          ACTUAL=$(sha256sum app/libs/libv2ray.aar | awk '{print $1}')
-          echo "::notice::libv2ray.aar sha256=$ACTUAL"
-          if true; then
-            test "$ACTUAL" = "$LIBV2RAY_AAR_SHA256" || { echo "::error::libv2ray.aar sha256 mismatch: expected $LIBV2RAY_AAR_SHA256 got $ACTUAL"; exit 1; }
-          fi
-          ls -la app/libs
 
       - name: Make gradlew executable
         run: chmod +x gradlew
@@ -199,7 +172,6 @@ jobs:
           APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
           echo "checking $APK"
           unzip -l "$APK" | grep -E 'lib/(arm64-v8a|armeabi-v7a|x86_64)/libdnsttclient\.so' || { echo "::error::dnstt native client missing from APK"; exit 1; }
-          unzip -l "$APK" | grep -E 'lib/.*/lib(gojni|v2ray)\.so' || { echo "::error::xray native runtime (libgojni.so / libv2ray.so) missing from APK"; exit 1; }
           echo "native engine payloads present"
 
       - name: Checksum debug APK
