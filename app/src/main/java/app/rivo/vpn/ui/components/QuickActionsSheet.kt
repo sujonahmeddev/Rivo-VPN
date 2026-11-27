@@ -40,10 +40,7 @@ data class QuickAction(val id: String, val label: String, val icon: ImageVector)
 val QUICK_ACTIONS = listOf(
     QuickAction("import", "Import", Icons.Filled.FileDownload),
     QuickAction("export", "Export", Icons.Filled.FileUpload),
-    QuickAction("custom", "Custom", Icons.Filled.Tune),
-    QuickAction("qr", "QR Code", Icons.Filled.QrCodeScanner),
     QuickAction("collection", "New Collection", Icons.Filled.CreateNewFolder),
-    QuickAction("clipboard", "Clipboard", Icons.Filled.ContentPaste),
     QuickAction("dnstt", "DNSTT + SSH", Icons.Filled.Dns)
 )
 

@@ -175,7 +175,7 @@ fun ConfigsScreen(
                 }
                 Column(Modifier.weight(1f)) {
                     Text("Configurations", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = RivoColors.PrimaryText)
-                    Text("${state.totalCount} saved · 13 protocols", style = MaterialTheme.typography.labelSmall, color = RivoColors.SecondaryText)
+                    Text("${state.totalCount} saved · DNSTT + SSH only", style = MaterialTheme.typography.labelSmall, color = RivoColors.SecondaryText)
                 }
                 Box {
                     IconButton(onClick = { sortMenu = true }) { Icon(Icons.Filled.Sort, contentDescription = "Sort", tint = RivoColors.PrimaryText) }
@@ -199,7 +199,7 @@ fun ConfigsScreen(
             value = state.query,
             onValueChange = vm::setQuery,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
-            placeholder = { Text("Search name, host, username, protocol…") },
+            placeholder = { Text("Search name, host, username…") },
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = RivoColors.SecondaryText) },
             trailingIcon = { if (state.query.isNotEmpty()) IconButton(onClick = { vm.setQuery("") }) { Icon(Icons.Filled.Close, contentDescription = "Clear") } },
             singleLine = true,
@@ -220,24 +220,17 @@ fun ConfigsScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 item { FilterChip(selected = state.favoritesOnly, onClick = { vm.toggleFavoritesOnly() }, label = { Text("★ Favorites") }) }
-                item { FilterChip(selected = state.protocol == null && !state.favoritesOnly, onClick = { vm.toggleProtocol(null) }, label = { Text("All") }) }
-                items(Protocol.entries.toList()) { protocol ->
-                    FilterChip(
-                        selected = state.protocol == protocol,
-                        onClick = { vm.toggleProtocol(protocol) },
-                        label = { Text(protocol.label) }
-                    )
-                }
+                item { FilterChip(selected = !state.favoritesOnly, onClick = { if (state.favoritesOnly) vm.toggleFavoritesOnly() }, label = { Text("All") }) }
             }
             Spacer(Modifier.height(8.dp))
 
             // ---------------------------------------------------- list
             if (state.configs.isEmpty()) {
-                if (state.query.isEmpty() && state.protocol == null && !state.favoritesOnly) {
+                if (state.query.isEmpty() && !state.favoritesOnly) {
                     EmptyState(
                         icon = Icons.Filled.FileDownload,
                         title = "No configurations yet",
-                        subtitle = "Import a .rivo file, paste a share link, or build your own tunnel configuration.",
+                        subtitle = "Import a .rivo file, or build your own DNSTT + SSH configuration.",
                         actionLabel = "Import .rivo",
                         onAction = onImport,
                         modifier = Modifier.padding(top = 30.dp)
@@ -500,10 +493,6 @@ private fun ConfigListItem(
                 Text(config.endpointSummary(), style = MaterialTheme.typography.labelSmall, color = RivoColors.SecondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     ProtocolBadge(config.protocol)
-                    if (!config.protocol.engineBundled) {
-                        Spacer(Modifier.width(6.dp))
-                        Icon(Icons.Filled.Warning, contentDescription = "Engine not bundled", tint = RivoColors.Warning, modifier = Modifier.size(13.dp))
-                    }
                     config.expiresAt?.let { expiry ->
                         Spacer(Modifier.width(6.dp))
                         Text(
@@ -579,17 +568,16 @@ private fun ConfigDetailSheet(
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    if (config.protocol.engineBundled) Icons.Filled.Check else Icons.Filled.Warning,
+                    Icons.Filled.Check,
                     contentDescription = null,
-                    tint = if (config.protocol.engineBundled) RivoColors.Success else RivoColors.Warning,
+                    tint = RivoColors.Success,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    if (config.protocol.engineBundled) "Built-in tunnel engine available"
-                    else "${config.protocol.label} engine not bundled — export/import works, tunnel requires docs/ENGINES.md",
+                    "Built-in DNSTT + SSH engine available",
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (config.protocol.engineBundled) RivoColors.Success else RivoColors.Warning
+                    color = RivoColors.Success
                 )
             }
             Spacer(Modifier.height(14.dp))

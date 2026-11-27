@@ -60,18 +60,31 @@ class EngineValidationTest {
     private fun config(protocol: Protocol, host: String = "vpn.example.com", port: Int = 22, username: String = "alice", password: String = "pw") =
         VpnConfig(name = "test", protocol = protocol, host = host, port = port, username = username, password = password)
 
+    private fun validDnsttConfig() = VpnConfig(
+        name = "dnstt",
+        protocol = Protocol.DNSTT,
+        host = "8.8.8.8",
+        port = 53,
+        username = "alice",
+        password = "pw",
+        extras = mapOf(
+            "nameserver" to "t.example.com",
+            "publicKey" to "a".repeat(64)
+        )
+    )
+
     @Test
-    fun `ssh engine requires username and password or key`() {
-        val engine = EngineFactory.create(Protocol.SSH) { true }
-        val noPassword = config(Protocol.SSH, password = "")
+    fun `ssh layer requires username and password or key`() {
+        val engine = app.rivo.vpn.engine.SshTunnelEngine()
+        val noPassword = config(Protocol.DNSTT, password = "")
         val validation = runBlocking { engine.validateConfiguration(noPassword) }
         assertTrue(validation.errors.any { it.contains("Password") })
     }
 
     @Test
-    fun `ssh engine accepts a private key instead of a password`() {
-        val engine = EngineFactory.create(Protocol.SSH) { true }
-        val keyConfig = config(Protocol.SSH, password = "").copy(
+    fun `ssh layer accepts a private key instead of a password`() {
+        val engine = app.rivo.vpn.engine.SshTunnelEngine()
+        val keyConfig = config(Protocol.DNSTT, password = "").copy(
             extras = mapOf("privateKey" to "-----BEGIN OPENSSH PRIVATE KEY-----\nabc\n-----END OPENSSH PRIVATE KEY-----")
         )
         val validation = runBlocking { engine.validateConfiguration(keyConfig) }
@@ -79,44 +92,34 @@ class EngineValidationTest {
     }
 
     @Test
-    fun `ssh engine rejects bad host and port`() {
-        val engine = EngineFactory.create(Protocol.SSH) { true }
-        val validation = runBlocking { engine.validateConfiguration(config(Protocol.SSH, host = "", port = 0)) }
+    fun `ssh layer rejects bad host and port`() {
+        val engine = app.rivo.vpn.engine.SshTunnelEngine()
+        val validation = runBlocking { engine.validateConfiguration(config(Protocol.DNSTT, host = "", port = 0)) }
         assertTrue(!validation.valid)
     }
 
     @Test
-    fun `xray engine demands uuid for vmess`() {
-        val engine = EngineFactory.create(Protocol.VMESS) { true }
-        val validation = runBlocking { engine.validateConfiguration(config(Protocol.VMESS)) }
-        assertTrue(validation.errors.any { it.contains("uuid") })
+    fun `dnstt engine demands nameserver and a 64-hex public key`() {
+        val engine = EngineFactory.create(Protocol.DNSTT) { true }
+        val validation = runBlocking { engine.validateConfiguration(config(Protocol.DNSTT)) }
+        assertTrue(validation.errors.any { it.contains("Nameserver") })
+        assertTrue(validation.errors.any { it.contains("Public key") })
     }
 
     @Test
-    fun `wireguard engine demands base64 keys of 32 bytes`() {
-        val engine = EngineFactory.create(Protocol.WIREGUARD) { true }
-        val validation = runBlocking { engine.validateConfiguration(config(Protocol.WIREGUARD)) }
-        assertTrue(validation.errors.any { it.contains("private key", ignoreCase = true) })
+    fun `dnstt engine accepts a fully valid configuration`() {
+        val engine = EngineFactory.create(Protocol.DNSTT) { true }
+        val validation = runBlocking { engine.validateConfiguration(validDnsttConfig()) }
+        assertTrue("expected valid, got ${validation.errors}", validation.valid)
     }
 
     @Test
-    fun `not-bundled engines fail honestly, never fake success`() {
-        // Even with a perfectly valid configuration, connect() must report failure — never a simulated success.
-        val protocols = listOf(Protocol.VMESS, Protocol.VLESS, Protocol.TROJAN, Protocol.SHADOWSOCKS, Protocol.SHADOWSOCKSR, Protocol.WIREGUARD, Protocol.OPENVPN, Protocol.SLOWDNS, Protocol.DNSTT, Protocol.SSL_TLS)
-        protocols.forEach { protocol ->
-            val engine = EngineFactory.create(protocol) { true }
-            val validConfig = config(protocol).copy(password = "secret", extras = mapOf(
-                "uuid" to "12345678-1234-1234-1234-1234567890ab",
-                "method" to "aes-256-gcm",
-                "privateKey" to "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-                "peerPublicKey" to "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-                "allowedIps" to "0.0.0.0/0",
-                "nameserver" to "8.8.8.8",
-                "publicKey" to "key"
-            ))
-            val result = kotlinx.coroutines.runBlocking { engine.connect(validConfig) }
-            assertTrue("engine for $protocol must not fake success", !result.success)
-            assertTrue("failure must explain why", !result.error.isNullOrBlank())
-        }
+    fun `dnstt engine fails honestly, never fake success`() {
+        // No dnstt binary exists in the unit-test environment, so connect()
+        // must report an explained failure — never a simulated success.
+        val engine = EngineFactory.create(Protocol.DNSTT) { true }
+        val result = runBlocking { engine.connect(validDnsttConfig()) }
+        assertTrue("engine must not fake success", !result.success)
+        assertTrue("failure must explain why", !result.error.isNullOrBlank())
     }
 }

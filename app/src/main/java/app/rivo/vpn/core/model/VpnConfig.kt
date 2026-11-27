@@ -23,7 +23,7 @@ data class VpnConfig(
     val favorite: Boolean = false,
     val comment: String = "",
     val collectionId: String? = null,
-    /** Protocol-specific parameters (SNI, WS path/host, Reality public key, WireGuard keys, DNS, …) */
+    /** DNSTT + SSH parameters (DNS domain, dnstt public key, SSH key material, timeouts, …) */
     val extras: Map<String, String> = emptyMap()
 ) {
     fun isExpired(now: Long = System.currentTimeMillis()): Boolean =

@@ -37,9 +37,10 @@ class AboutInfoTest {
     @Test
     fun `licenses list actual components`() {
         val names = AboutInfo.LICENSES.map { it.first }
-        assertTrue(names.any { it.contains("Xray") })
+        assertTrue(names.any { it.contains("dnstt") })
         assertTrue(names.any { it.contains("JSch") })
-        assertTrue(AboutInfo.BUNDLED_PROTOCOLS.isNotEmpty())
-        assertTrue(AboutInfo.VALIDATION_ONLY_PROTOCOLS.isNotEmpty())
+        // DNSTT + SSH is the only protocol this app ships.
+        assertEquals(listOf("DNSTT + SSH"), AboutInfo.BUNDLED_PROTOCOLS)
+        assertTrue(AboutInfo.VALIDATION_ONLY_PROTOCOLS.isEmpty())
     }
 }

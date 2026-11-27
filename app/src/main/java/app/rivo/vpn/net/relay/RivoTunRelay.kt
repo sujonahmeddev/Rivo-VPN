@@ -31,7 +31,7 @@ class RelayStats {
 /**
  * Userspace IPv4-over-TCP relay. Reads raw packets from the Android TUN interface,
  * terminates the client side of each TCP flow locally and carries the payload through
- * a [TunnelEngine] stream (SSH direct-tcpip, SOCKS CONNECT or HTTP CONNECT).
+ * a [TunnelEngine] stream (SSH direct-tcpip through the DNSTT tunnel).
  *
  * Deliberate design limits (README → "Platform and protocol limitations"):
  *  - IPv4 only; non-DNS UDP is answered with ICMP "port unreachable"; other IP

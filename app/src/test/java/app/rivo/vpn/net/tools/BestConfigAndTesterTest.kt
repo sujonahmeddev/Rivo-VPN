@@ -12,7 +12,7 @@ import org.junit.Test
 /** Auto Best Config ranking + Config Tester local stages and verdict honesty. */
 class BestConfigAndTesterTest {
 
-    private fun config(name: String, protocol: Protocol = Protocol.SOCKS_PROXY, host: String = "192.0.2.10", port: Int = 1080) =
+    private fun config(name: String, protocol: Protocol = Protocol.DNSTT, host: String = "192.0.2.10", port: Int = 1080) =
         VpnConfig(name = name, protocol = protocol, host = host, port = port)
 
     @Test
@@ -39,18 +39,28 @@ class BestConfigAndTesterTest {
     }
 
     @Test
-    fun `evaluate without network probing still filters invalid and unsupported`() = runTest {
-        val good = config("good")
-        val badPort = config("bad", port = 0)
-        val unsupported = config("ssr", protocol = Protocol.SHADOWSOCKSR)
-        val results = BestConfigFinder.evaluate(listOf(good, badPort, unsupported), probeNetwork = false)
+    fun `evaluate without network probing still filters invalid and expired`() = runTest {
+        val good = validDnstt("good")
+        val badPort = validDnstt("bad").copy(port = 0)
+        val expired = validDnstt("old").copy(expiresAt = 1L)
+        val results = BestConfigFinder.evaluate(listOf(good, badPort, expired), probeNetwork = false)
         val byName = results.associateBy { it.config.name }
         assertTrue(byName.getValue("good").eligible)
         assertFalse(byName.getValue("bad").eligible)
-        assertFalse(byName.getValue("ssr").eligible)
+        assertFalse(byName.getValue("old").eligible)
         // Without probing, latency must remain unmeasured — never invented.
         assertNull(byName.getValue("good").medianLatencyMs)
     }
+
+    private fun validDnstt(name: String) = VpnConfig(
+        name = name,
+        protocol = Protocol.DNSTT,
+        host = "8.8.8.8",
+        port = 53,
+        username = "alice",
+        password = "pw",
+        extras = mapOf("nameserver" to "t.example.com", "publicKey" to "a".repeat(64))
+    )
 
     @Test
     fun `tester local stages pass a well-formed config`() = runTest {

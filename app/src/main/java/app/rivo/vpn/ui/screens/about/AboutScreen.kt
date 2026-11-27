@@ -153,15 +153,9 @@ fun AboutScreen(onBack: () -> Unit) {
             RivoSectionLabel("Supported protocols")
             GlassCard(Modifier.fillMaxWidth().padding(top = 8.dp), radius = 18.dp) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("Working engines in this build", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = RivoColors.PrimaryText)
+                    Text("The one protocol this app runs", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = RivoColors.PrimaryText)
                     Text(
-                        AboutInfo.BUNDLED_PROTOCOLS.joinToString(" · "),
-                        style = MaterialTheme.typography.labelSmall, color = RivoColors.SecondaryText, modifier = Modifier.padding(top = 4.dp)
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Text("Managed & validated only (no engine bundled yet)", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = RivoColors.PrimaryText)
-                    Text(
-                        AboutInfo.VALIDATION_ONLY_PROTOCOLS.joinToString(" · ") + ". Configurations for these are stored, validated and exportable; connecting fails honestly instead of pretending.",
+                        AboutInfo.BUNDLED_PROTOCOLS.joinToString(" · ") + " — a source-built dnstt client carrying a real SSH session through DNS tunnels. Every other protocol was permanently removed from this app.",
                         style = MaterialTheme.typography.labelSmall, color = RivoColors.SecondaryText, modifier = Modifier.padding(top = 4.dp)
                     )
                 }

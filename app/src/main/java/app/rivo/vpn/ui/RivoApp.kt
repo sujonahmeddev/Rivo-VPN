@@ -17,7 +17,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavType
@@ -27,11 +26,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.rivo.vpn.RivoApplication
-import kotlinx.coroutines.withContext
 import app.rivo.vpn.data.repository.AppLog
-import app.rivo.vpn.net.parsers.ShareLinkParser
-import app.rivo.vpn.net.parsers.ShareLinkResult
-import app.rivo.vpn.net.parsers.WireGuardConfParser
 import app.rivo.vpn.ui.components.NewCollectionDialog
 import app.rivo.vpn.ui.components.QuickActionsSheet
 import app.rivo.vpn.ui.imports.ImportSheetHost
@@ -41,14 +36,12 @@ import app.rivo.vpn.ui.navigation.Routes
 import app.rivo.vpn.ui.screens.about.AboutScreen
 import app.rivo.vpn.ui.screens.collections.CollectionDetailScreen
 import app.rivo.vpn.ui.screens.configs.ConfigsScreen
-import app.rivo.vpn.ui.screens.custom.CustomConfigScreen
 import app.rivo.vpn.ui.screens.deviceaccess.DeviceAccessScreen
 import app.rivo.vpn.ui.screens.export.ExportScreen
 import app.rivo.vpn.ui.screens.history.HistoryScreen
 import app.rivo.vpn.ui.screens.home.HomeScreen
 import app.rivo.vpn.ui.screens.logs.LogsScreen
 import app.rivo.vpn.ui.screens.perapp.PerAppScreen
-import app.rivo.vpn.ui.screens.qr.QrScanScreen
 import app.rivo.vpn.ui.screens.settings.SettingsScreen
 import app.rivo.vpn.ui.screens.tools.ToolsScreen
 import app.rivo.vpn.ui.screens.tools.ToolDetailScreen
@@ -66,13 +59,6 @@ fun RivoApp() {
 
     var quickActionsVisible by remember { mutableStateOf(false) }
     var newCollectionVisible by remember { mutableStateOf(false) }
-
-    // Auto-update due subscriptions once per app start (failures are logged, never fatal).
-    LaunchedEffect(Unit) {
-        withContext(kotlinx.coroutines.Dispatchers.IO) {
-            runCatching { graph.subscriptionRepository.refreshAll(autoOnly = true) }
-        }
-    }
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -130,10 +116,7 @@ fun RivoApp() {
         when (action) {
             "import" -> importLauncher.launch(arrayOf("*/*"))
             "export" -> navController.navigate(Routes.export("all"))
-            "custom" -> navController.navigate(Routes.CUSTOM)
-            "qr" -> navController.navigate(Routes.QR)
             "collection" -> newCollectionVisible = true
-            "clipboard" -> handleClipboardImport(context, graph) { message -> snackbar(message) }
             "dnstt" -> navController.navigate(Routes.DNSTT_SSH)
         }
     }
@@ -174,7 +157,7 @@ fun RivoApp() {
                     ConfigsScreen(
                         onBack = null,
                         onOpenExport = { target -> navController.navigate(Routes.export(target)) },
-                        onOpenCustom = { navController.navigate(Routes.CUSTOM) },
+                        onOpenCustom = { navController.navigate(Routes.DNSTT_SSH) },
                         onImport = { importLauncher.launch(arrayOf("*/*")) }
                     )
                 }
@@ -184,21 +167,11 @@ fun RivoApp() {
                         onOpenDeviceAccess = { navController.navigate(Routes.DEVICE_ACCESS) },
                         onOpenAbout = { navController.navigate(Routes.ABOUT) },
                         onOpenLogs = { navController.navigate(Routes.LOGS) },
-                        onOpenSubscriptions = { navController.navigate(Routes.SUBSCRIPTIONS) },
                         onOpenPerApp = { navController.navigate(Routes.PER_APP) },
                         onOpenSplitTunneling = { navController.navigate(Routes.SPLIT) },
                         onBackup = { navController.navigate(Routes.export("all")) },
                         onRestore = { importLauncher.launch(arrayOf("*/*")) },
                         onClearHistory = {}
-                    )
-                }
-                composable(Routes.CUSTOM) {
-                    CustomConfigScreen(
-                        onBack = { navController.popBackStack() },
-                        onSaved = {
-                            snackbar("Configuration saved")
-                            navController.popBackStack()
-                        }
                     )
                 }
                 composable(Routes.DEVICE_ACCESS) { DeviceAccessScreen(onBack = { navController.popBackStack() }) }
@@ -215,16 +188,12 @@ fun RivoApp() {
                     )
                 }
                 composable(Routes.ABOUT) { AboutScreen(onBack = { navController.popBackStack() }) }
-                composable(Routes.QR) { QrScanScreen(onBack = { navController.popBackStack() }) }
                 composable(Routes.PER_APP) { PerAppScreen(onBack = { navController.popBackStack() }) }
                 composable(Routes.SPLIT) {
                     app.rivo.vpn.ui.screens.split.SplitTunnelingScreen(
                         onBack = { navController.popBackStack() },
                         onOpenAppPicker = { navController.navigate(Routes.PER_APP) }
                     )
-                }
-                composable(Routes.SUBSCRIPTIONS) {
-                    app.rivo.vpn.ui.screens.subscriptions.SubscriptionsScreen(onBack = { navController.popBackStack() })
                 }
                 composable(Routes.DNSTT_SSH) {
                     app.rivo.vpn.ui.screens.dnstt.DnsttSshScreen(
@@ -270,43 +239,5 @@ fun RivoApp() {
             )
         }
         ImportSheetHost()
-    }
-}
-
-/** Clipboard import: share links (vmess/vless/trojan/ss) or wg-quick conf text. */
-private fun handleClipboardImport(context: android.content.Context, graph: app.rivo.vpn.AppGraph, onResult: (String) -> Unit) {
-    val text = (context as? android.app.Activity)?.let { activity ->
-        val clipboard = activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-        clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(activity)?.toString()?.trim()
-    }
-    if (text.isNullOrBlank()) {
-        onResult("Clipboard is empty")
-        return
-    }
-    when {
-        text.contains("[Interface]", ignoreCase = true) -> {
-            when (val parsed = WireGuardConfParser.parse(text, name = "WireGuard (clipboard)")) {
-                is app.rivo.vpn.net.parsers.WireGuardConfResult.Success -> {
-                    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-                        graph.configRepository.save(parsed.config)
-                    }
-                    AppLog.info("Clipboard", "Imported WireGuard config from clipboard")
-                    onResult("WireGuard configuration added from clipboard")
-                }
-                is app.rivo.vpn.net.parsers.WireGuardConfResult.Error -> onResult(parsed.message)
-            }
-        }
-        else -> {
-            when (val parsed = ShareLinkParser.parse(text)) {
-                is ShareLinkResult.Success -> {
-                    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-                        graph.configRepository.saveAll(parsed.configs)
-                    }
-                    AppLog.info("Clipboard", "Imported ${parsed.configs.size} configuration(s) from share link")
-                    onResult("Imported ${parsed.configs.size} configuration(s) from clipboard")
-                }
-                is ShareLinkResult.Error -> onResult("Clipboard text is not a supported share link (${parsed.message})")
-            }
-        }
     }
 }

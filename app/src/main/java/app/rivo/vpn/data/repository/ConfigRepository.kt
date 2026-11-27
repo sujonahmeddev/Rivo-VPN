@@ -87,7 +87,7 @@ class ConfigRepository(
     private fun toDomain(entity: ConfigurationEntity): VpnConfig = VpnConfig(
         id = entity.id,
         name = entity.name,
-        protocol = Protocol.fromName(entity.protocol) ?: Protocol.SSH,
+        protocol = requireNotNull(Protocol.fromName(entity.protocol)) { "Unsupported protocol '${entity.protocol}' — this app is DNSTT + SSH only; legacy configuration filtered out" },
         host = entity.host,
         port = entity.port,
         username = entity.username,

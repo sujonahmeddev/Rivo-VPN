@@ -44,7 +44,7 @@ abstract class BaseTunnelEngine(override val protocol: Protocol) : TunnelEngine 
      *    TUN and create a routing loop.
      *  - If no protector was installed at all, non-loopback destinations are refused
      *    for the same reason. Loopback destinations (e.g. the DNSTT delegate's local
-     *    SSH endpoint, Xray's local SOCKS inbound) never enter the TUN and are the
+     *    SSH endpoint) never enter the TUN and are the
      *    only exemption.
      */
     protected fun newProtectedSocket(description: String, destinationHost: String): Socket {
