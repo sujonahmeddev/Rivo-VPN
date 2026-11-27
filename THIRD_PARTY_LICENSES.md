@@ -10,11 +10,11 @@ RIVO VPN is built on the following open-source projects. Thank you.
 | kotlinx.coroutines | 1.8.1 | Apache-2.0 |
 | kotlinx.serialization-json | 1.6.3 | Apache-2.0 |
 | JSch (SSH engine) | 0.1.55 | BSD-style (JSch license, ~redistribution + retention) |
-| ZXing core (QR encode/decode) | 3.5.3 | Apache-2.0 |
+| dnstt (tunnel client, source-built in CI) | pinned commit b2e9bbc | CC0-1.0 / public domain |
 | Android Gradle Plugin | 8.5.2 | Apache-2.0 |
 
-No sample code, icons or brand assets from NetMod, DarkTunnel or any other VPN
-application ships in this repository. The RIVO logo and mark are original.
+No sample code, icons or brand assets from any other VPN application ship in
+this repository. The Rivo logo and mark are original.
 
 A machine-readable list can be regenerated with:
 
