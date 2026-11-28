@@ -215,7 +215,9 @@ jobs:
         run: |
           if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
             echo "decoding release keystore from secrets"
-            echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/rivo-release.keystore"
+            # Strip whitespace a phone copy-paste may have introduced; a
+            # genuinely truncated value still fails loudly here (set -e).
+            echo "$RELEASE_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/rivo-release.keystore"
             echo "RELEASE_KEYSTORE_FILE=$RUNNER_TEMP/rivo-release.keystore" >> "$GITHUB_ENV"
           else
             echo "no release keystore configured — the release APK will be unsigned"
