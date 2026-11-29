@@ -223,6 +223,37 @@ jobs:
             echo "no release keystore configured — the release APK will be unsigned"
           fi
 
+      # Credential diagnostics ONLY: never prints a secret value, only
+      # OK/FAIL per credential plus the (public) certificate fingerprint, so
+      # a signing failure says exactly WHICH secret is wrong instead of
+      # leaving a bare Gradle stack trace. Runs keytool against a throwaway
+      # copy; never fails this step itself.
+      - name: Validate release keystore credentials (diagnostics)
+        if: ${{ env.RELEASE_KEYSTORE_FILE != '' }}
+        env:
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          cp "$RELEASE_KEYSTORE_FILE" "$RUNNER_TEMP/diag.keystore"
+          LIST=$(keytool -list -v -keystore "$RUNNER_TEMP/diag.keystore" -storetype PKCS12 -storepass "$RELEASE_KEYSTORE_PASSWORD" 2>/dev/null || true)
+          if [ -z "$LIST" ]; then
+            echo "::error::signing-diagnostics storePassword=FAIL (keystore cannot be opened — RELEASE_KEYSTORE_PASSWORD does not match the keystore in RELEASE_KEYSTORE_BASE64)"
+          else
+            FP=$(printf '%s' "$LIST" | grep -i 'SHA256:' | head -1 | awk '{print $NF}')
+            echo "::notice::signing-diagnostics storePassword=OK certSHA256=$FP"
+            if keytool -list -keystore "$RUNNER_TEMP/diag.keystore" -storetype PKCS12 -storepass "$RELEASE_KEYSTORE_PASSWORD" -alias "$RELEASE_KEY_ALIAS" >/dev/null 2>&1; then
+              echo "::notice::signing-diagnostics alias=OK ($RELEASE_KEY_ALIAS)"
+              # No keytool key-password probe here: PKCS12 does not support
+              # -keypasswd (it errors even when the password is right), so
+              # that check would cry wolf. The Assemble + Verify steps below
+              # are the authoritative key-password test.
+              echo "::notice::signing-diagnostics keyPassword=checked-by-signing-steps"
+            else
+              echo "::error::signing-diagnostics alias=FAIL (alias '$RELEASE_KEY_ALIAS' not found in keystore — RELEASE_KEY_ALIAS must match the key alias)"
+            fi
+          fi
+
       - name: Assemble release APK (signed when keystore is configured)
         env:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
