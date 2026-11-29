@@ -275,6 +275,8 @@ jobs:
           abis = ["arm64-v8a", "armeabi-v7a", "x86_64", "x86"]
           z = zipfile.ZipFile(sys.argv[1])
           entries = {i.filename: i for i in z.infolist()}
+          lib_entries = sorted(n for n in entries if n.startswith("lib/"))
+          print(f"::notice::release APK lib entries ({len(lib_entries)}): {', '.join(lib_entries) if lib_entries else 'NONE'}")
           ok = True
           for abi in abis:
               name = f"lib/{abi}/libdnsttclient.so"
