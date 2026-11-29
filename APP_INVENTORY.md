@@ -36,12 +36,16 @@
 
 নিচের বার (শুধু ৪টা tab পর্দায় দেখায়): **Home · Configs · (মাঝখানে গোল + বোতাম) · Tools · Settings**
 
-+ বোতাম = Quick Actions bottom sheet: **Import** (ফাইল বাছাই) · **Export** (সব) · **New Collection** · **DNSTT + SSH** (নতুন config পর্দা)
++ বোতাম (নিচের বারের মাঝখানেরটা এবং Configs পর্দার ভাসমান + দুটোই) = সরাসরি
+**Add VPN (Select Protocol)** পর্দা (§৪.২ক) — আগের Quick Actions bottom sheet আর নেই।
+Import / Export / New Collection আগের জায়গাতেই আছে (Configs পর্দা, Collections tab,
+ফাইল খোলা) — শুধু + থেকে যাওয়ার পথটা বদলেছে (পরিবর্তনের খাতা §১০ দেখুন)।
 
 সব পর্দা (route):
 - Tab: `home`, `configs`, `tools`, `settings`
-- Push: `dnstt-ssh` (config editor), `export/{target}`, `collection/{id}`, `tool/{toolId}`,
-  `per-app`, `split-tunneling`, `device-access`, `logs`, `history`, `about`
+- Push: `add-vpn` (Select Protocol), `dnstt-ssh` (config editor), `export/{target}`,
+  `collection/{id}`, `tool/{toolId}`, `per-app`, `split-tunneling`, `device-access`,
+  `logs`, `history`, `about`
 
 বাইরের প্রবেশপথ: `.rivo` ফাইল file manager থেকে খোলা (VIEW intent), অন্য অ্যাপ থেকে share (SEND),
 `rivo://import` deep link — তিনটেই import sheet খোলে।
@@ -91,23 +95,41 @@
   **Test connection** (আসল engine দিয়ে 12 সেকেন্ডের মধ্যে handshake পরীক্ষা, ফলাফলে latency ms) /
   **Duplicate** / **Delete**; Rename ও Delete-এ confirm dialog
 - খালি অবস্থায়: "No configurations yet" + **Import .rivo** বোতাম + "Create custom configuration" লিংক
-- ভাসমান গোল **+** বোতাম (নিচে ডানে) → DNSTT + SSH editor
+- ভাসমান গোল **+** বোতাম (নিচে ডানে) → Add VPN (Select Protocol) পর্দা (§৪.২ক)
 - Collections tab: রঙসহ collection তালিকা ("+ New collection", নাম+রঙ বেছে তৈরি), প্রতিটিতে
   config সংখ্যা, export/rename/delete; collection খুললে ভেতরের config তালিকা (CollectionDetail)
 
-### ৪.৩ DNSTT + SSH editor (নতুন config)
-- Top bar: বামে **Cancel**, মাঝে "DNSTT + SSH", ডানে **Save**
-- ঠিক ৬টা প্রধান field (সব বাধ্যতামূলক, * চিহ্নিত):
-  1. **Remarks** (default "DNSTT + SSH")
-  2. **DNS Address** (default `8.8.8.8`, পাশে ? help আইকন → বিস্তারিত ব্যাখ্যার dialog)
-  3. **Nameserver** (যেমন ns.example.com)
-  4. **Public Key** (64 hex digit, monospace font, শুধু hex অক্ষর ঢুকতে পারে)
-  5. **Username** (SSH)
-  6. **Password** (চোখ আইকন দিয়ে show/hide)
-- **Advanced Settings** switch খুললে: SSH Port (default 22), DNS transport chips
-  (**UDP :53** / **DoT :853** / **DoH (HTTPS)**), DoH URL (default https://dns.google/dns-query,
-  শুধু DoH বাছলে দেখায়), Host key fingerprint (optional, SSH key pinning), Keep-alive (30s),
-  Timeout (15s), Private key (optional, PEM, একাধিক লাইন)
+### ৪.২ক Add VPN — Select Protocol (নতুন পর্দা, + বোতাম থেকে)
+- উপরে: বামে back arrow, মাঝে "Add VPN", ডানে বেগুনি গোল "?" (help) আইকন
+- সাজানো হেডার: হালকা world map-এর উপর বেগুনি gradient ঢাল (shield) যার মাঝে সাদা "+",
+  চারপাশে orbit বলয় ও বিন্দু
+- বড় শিরোনাম "Select Protocol", নিচে "Choose a protocol to add a new VPN configuration"
+- Protocol কার্ড (একটাই): উপরে-বামে ছোট বেগুনি "Available" ব্যাজ, বেগুনি টাইলে সাদা
+  terminal (`>_`) আইকন, "**DNSTT + SSH**", নিচে "Fast & Secure Connection",
+  ডানে বাছাই করা (ভরা বেগুনি) radio চেনাশোনা
+- হালকা বেগুনি নোট বাক্স (lightbulb আইকন): "More protocols will be available in future updates."
+- নিচে পুরো চওড়া বেগুনি gradient pill বোতাম "**Next >**" → DNSTT + SSH Configuration পর্দা
+- নিচের দিকে হালকা বেগুনি wave সাজসজ্জা (পুরো অ্যাপের design ভাষার অংশ)
+
+### ৪.৩ DNSTT + SSH Configuration (config editor, নতুন সাজ)
+- উপরে: বামে back arrow (আগের Cancel-এর বদলে), মাঝে দুই লাইনের শিরোনাম
+  "DNSTT + SSH / Configuration", ডানে বেগুনি গোল "?" আইকন (DNS Address-এর ব্যাখ্যা dialog)
+- বেগুনি wave হেডারের উপর protocol কার্ড: বেগুনি টাইলে terminal আইকন, "**DNSTT + SSH**",
+  নিচে "Configure your server details"
+- Field কার্ডগুলো: সাদা, গোল কোণ, বামে বেগুনি আইকন, গাঢ় label-এর নিচে ধূসর placeholder:
+  1. **Remarks** (pencil আইকন; placeholder "e.g. My SSH Server")
+  2. **Address** (globe আইকন) = **DNS Address** (resolver; default `8.8.8.8`)
+  3. **Port** (server আইকন) = **SSH Port** (default 22)
+  4. **Username** (person আইকন; "Enter username")
+  5. **Password** (lock আইকন; ডানে চোখ show/hide; "Enter password")
+- **Advanced Settings (Optional)** — gear আইকনসহ খোলা-যায় এমন সারি (chevron); ভেতরে:
+  **Nameserver** (যেমন ns.example.com; **বাধ্যতামূলক**), **Public Key** (64 hex digit, monospace;
+  **বাধ্যতামূলক**), DNS transport chips (**UDP :53** / **DoT :853** / **DoH (HTTPS)**),
+  DoH URL (default https://dns.google/dns-query, শুধু DoH বাছলে দেখায়),
+  Host key fingerprint (optional), Keep-alive (30s), Timeout (15s), Private key (optional, PEM)
+  — Advanced-এর ভেতরে হলেও Nameserver/Public Key খালি রাখলে সেভ হবে না, error দেখাবে
+- সেভ: একদম নিচে পুরো চওড়া বেগুনি gradient বোতাম "**Save Configuration**" (save আইকনসহ);
+  উপরে আলাদা Cancel/Save আর নেই
 - Save চাপলে আসল engine validation: ভুল থাকলে লাল card-এ পয়েন্ট ধরে error তালিকা; সঠিক হলে তবেই সেভ
 - নিচে "How it works" ব্যাখ্যা card
 
@@ -272,3 +294,22 @@ FOREGROUND_SERVICE_SPECIAL_USE, POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED +
 - Tag `vX.Y.Z` দিলে: version নাম/কোড tag থেকে, GitHub Release-এ owner key দিয়ে signed APK
 - Signing: GitHub Secrets-এর keystore (`RELEASE_KEYSTORE_*`), না থাকলে debug-key fallback
   (কোডে কোনো password/key রাখা নেই)
+
+## ১০. পরিবর্তনের খাতা (মালিকের নির্দেশে যোগ করা)
+
+1. **+ বোতামে নতুন ধারা (Select Protocol):** নিচের বারের + এবং Configs-এর ভাসমান +
+   এখন সরাসরি config editor খোলে না। প্রথমে **Add VPN — Select Protocol** পর্দা আসে
+   (shield ছবি, "Available" ব্যাজসহ একমাত্র DNSTT + SSH কার্ড,
+   "More protocols will be available in future updates." নোট, Next বোতাম),
+   Next চাপলে DNSTT + SSH Configuration ফর্ম। আগের Quick Actions bottom sheet
+   (Import/Export/New Collection/DNSTT + SSH) বাদ — ওই কাজগুলো Configs পর্দার
+   নিজের জায়গা থেকে আগের মতোই হয়।
+2. **Editor-এর নতুন সাজ (মালিকের দেওয়া ছবি অনুযায়ী):** উপরে back arrow +
+   দুই লাইনের "DNSTT + SSH Configuration" শিরোনাম + "?" আইকন; বেগুনি wave হেডারে
+   protocol কার্ড; আইকনসহ field কার্ড (Remarks ✎, Address 🌐, Port, Username,
+   Password); নিচে বড় gradient "**Save Configuration**" বোতাম (উপরের Cancel/Save বাদ)।
+3. **Field মিল (মালিকের সিদ্ধান্ত):** ছবির **Address = DNS Address** (resolver,
+   default 8.8.8.8), **Port = SSH Port** (default 22)। **Nameserver** ও
+   **Public Key** প্রধান তালিকা থেকে সরে **Advanced Settings (Optional)**-এর ভেতরে
+   গেছে — তবে দুটোই আগের মতোই বাধ্যতামূলক (খালি রাখলে সেভ হবে না)।
+   ডেটা মডেল (VpnConfig) অপরিবর্তিত — শুধু কোন field কোন পর্দার কোথায় বসে তা বদলেছে।
