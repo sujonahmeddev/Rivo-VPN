@@ -13,10 +13,13 @@ import java.net.ServerSocket
  *   - upstream: David Fifield's dnstt (public domain / CC0, www.bamsoftware.com/software/dnstt/)
  *   - build:    CI compiles github.com/samanajd2/dnstt @ b2e9bbc2d95a91a265dc43191c673085243040ce
  *               from a checksum-verified source tarball (sha256 bfaf9199…3754) with Go
- *               (CGO_ENABLED=0, GOOS=android) for arm64-v8a, armeabi-v7a and x86_64.
- *   - packaged: as libdnsttclient.so in jniLibs — Android unpacks native libs to a directory
- *               that is executable on the SELinux domains used by app processes, which is the
- *               only reliable place an app can execute a binary from.
+ *               (CGO_ENABLED=0, GOOS=android) for arm64-v8a, armeabi-v7a, x86_64 and x86.
+ *   - packaged: as libdnsttclient.so in jniLibs with jniLibs.useLegacyPackaging=true —
+ *               AGP 8's default (extractNativeLibs=false) would leave the .so inside the
+ *               APK (dlopen-only) and this lookup would fail on every device; legacy
+ *               packaging makes the installer extract it into nativeLibraryDir with
+ *               execute permission, the only reliable place an app can execute a
+ *               binary from (see app/build.gradle.kts).
  *
  * No prebuilt/third-party binaries are downloaded — every byte is compiled from the pinned
  * source at build time.
@@ -34,7 +37,7 @@ object DnsttRuntime {
         abi = Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown"
     }
 
-    fun supportedAbis(): List<String> = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+    fun supportedAbis(): List<String> = listOf("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
 
     /** Absolute path of the bundled client, or null when this ABI has no payload. */
     fun binaryPath(): String? {
@@ -45,8 +48,7 @@ object DnsttRuntime {
     fun isAvailable(): Boolean = binaryPath() != null
 
     fun missingReason(): String =
-        "The dnstt tunnel client is not bundled for this device (primary ABI: $abi; bundled: ${supportedAbis().joinToString()}). " +
-            "Rebuild the app from CI so the source-built client is packaged for this ABI."
+        "The dnstt tunnel client is not available on this device (processor type: $abi; this app includes: ${supportedAbis().joinToString()})."
 
     /** Find a free high port for the local TCP listener (closed before dnstt rebinds it). */
     fun findFreePort(): Int = ServerSocket(0).use { it.localPort }

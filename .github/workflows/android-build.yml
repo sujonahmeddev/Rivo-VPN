@@ -72,7 +72,7 @@ jobs:
           LOG=/tmp/dnstt-build.log
           main() {
             DEST=app/src/main/jniLibs
-            rm -rf "$DEST" && mkdir -p "$DEST/arm64-v8a" "$DEST/armeabi-v7a" "$DEST/x86_64"
+            rm -rf "$DEST" && mkdir -p "$DEST/arm64-v8a" "$DEST/armeabi-v7a" "$DEST/x86_64" "$DEST/x86"
             curl -fL --retry 3 --retry-delay 5 -o /tmp/dnstt.tar.gz "https://codeload.github.com/samanajd2/dnstt/tar.gz/$DNSTT_COMMIT"
             ACTUAL=$(sha256sum /tmp/dnstt.tar.gz | awk '{print $1}')
             echo "::notice::dnstt source tarball sha256=$ACTUAL"
@@ -84,6 +84,7 @@ jobs:
             GOOS=android GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/$DEST/arm64-v8a/libdnsttclient.so" ./dnstt-client
             GOOS=android GOARCH=arm GOARM=7 CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/$DEST/armeabi-v7a/libdnsttclient.so" ./dnstt-client
             GOOS=android GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/$DEST/x86_64/libdnsttclient.so" ./dnstt-client
+            GOOS=android GOARCH=386 CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/$DEST/x86/libdnsttclient.so" ./dnstt-client
             ls -la "$GITHUB_WORKSPACE/$DEST"/*
           }
           if ! main 2>&1 | tee "$LOG"; then
@@ -189,7 +190,7 @@ jobs:
           set -e
           APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
           echo "checking $APK"
-          unzip -l "$APK" | grep -E 'lib/(arm64-v8a|armeabi-v7a|x86_64)/libdnsttclient\.so' || { echo "::error::dnstt native client missing from APK"; exit 1; }
+          unzip -l "$APK" | grep -E 'lib/(arm64-v8a|armeabi-v7a|x86_64|x86)/libdnsttclient\.so' || { echo "::error::dnstt native client missing from APK"; exit 1; }
           echo "native engine payloads present"
 
       - name: Checksum debug APK
@@ -260,6 +261,34 @@ jobs:
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: ./gradlew :app:assembleRelease --stacktrace --no-daemon --console=plain
+
+      # Regression gate for the v1.1.3 field bug: the payload being IN the
+      # APK is not enough — DnsttRuntime executes it from nativeLibraryDir,
+      # which only works if the installer EXTRACTS the .so, which only
+      # happens when the entry is stored compressed (legacy packaging).
+      # A STORED entry means "present but unrunnable on every phone".
+      - name: Verify release payloads are install-extractable
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          python3 - "$APK" <<'PYEOF'
+          import sys, zipfile
+          abis = ["arm64-v8a", "armeabi-v7a", "x86_64", "x86"]
+          z = zipfile.ZipFile(sys.argv[1])
+          entries = {i.filename: i for i in z.infolist()}
+          ok = True
+          for abi in abis:
+              name = f"lib/{abi}/libdnsttclient.so"
+              info = entries.get(name)
+              if info is None:
+                  print(f"::error::missing payload {name}")
+                  ok = False
+              elif info.compress_type != zipfile.ZIP_DEFLATED:
+                  print(f"::error::{name} is STORED — installer will not extract it to nativeLibraryDir; the client would be unrunnable (jniLibs useLegacyPackaging must be true)")
+                  ok = False
+              else:
+                  print(f"payload OK (compressed, extracted at install): {name}")
+          sys.exit(0 if ok else 1)
+          PYEOF
 
       - name: Checksum release APK
         run: |
