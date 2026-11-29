@@ -95,6 +95,11 @@ jobs:
             exit 1
           fi
 
+      - name: List built jniLibs payloads (diagnostics)
+        run: |
+          echo "::notice::jniLibs on disk: $(find app/src/main/jniLibs -type f | sort | tr '\n' ' ')"
+          find app/src/main/jniLibs -type f | sort
+
       - name: Make gradlew executable
         run: chmod +x gradlew
 
@@ -277,6 +282,9 @@ jobs:
           entries = {i.filename: i for i in z.infolist()}
           lib_entries = sorted(n for n in entries if n.startswith("lib/"))
           print(f"::notice::release APK lib entries ({len(lib_entries)}): {', '.join(lib_entries) if lib_entries else 'NONE'}")
+          import subprocess
+          found = subprocess.run(["find", "app/build", "-name", "libdnsttclient.so"], capture_output=True, text=True).stdout.strip()
+          print(f"::notice::libdnsttclient.so under app/build: {found if found else 'NONE'}")
           ok = True
           for abi in abis:
               name = f"lib/{abi}/libdnsttclient.so"
