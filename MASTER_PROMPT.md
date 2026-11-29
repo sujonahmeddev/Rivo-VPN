@@ -125,7 +125,6 @@ Rules:
 - On app launch and on device boot (BootReceiver, RECEIVE_BOOT_COMPLETED): if
   Auto connect is enabled, connect with the selected config (saved active id,
   else most recently updated).
-```
 
 ====================================================================
 5. SCREEN: HOME (route home) — fully scrollable column, 20dp side padding
