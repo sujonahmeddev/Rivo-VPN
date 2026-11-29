@@ -69,31 +69,39 @@ jobs:
           DNSTT_TARBALL_SHA256: "bfaf91995ba3b387660394c27340917dbfd5b2ca22e8fbd10250519b7a64e374"
         run: |
           set -e
-          LOG=/tmp/dnstt-build.log
-          main() {
-            DEST=app/src/main/jniLibs
-            rm -rf "$DEST" && mkdir -p "$DEST/arm64-v8a" "$DEST/armeabi-v7a" "$DEST/x86_64" "$DEST/x86"
-            curl -fL --retry 3 --retry-delay 5 -o /tmp/dnstt.tar.gz "https://codeload.github.com/samanajd2/dnstt/tar.gz/$DNSTT_COMMIT"
-            ACTUAL=$(sha256sum /tmp/dnstt.tar.gz | awk '{print $1}')
-            echo "::notice::dnstt source tarball sha256=$ACTUAL"
-            test "$ACTUAL" = "$DNSTT_TARBALL_SHA256" || { echo "::error::dnstt source tarball sha256 mismatch: expected $DNSTT_TARBALL_SHA256 got $ACTUAL"; exit 1; }
-            tar -xzf /tmp/dnstt.tar.gz -C /tmp
-            cd "/tmp/dnstt-$DNSTT_COMMIT"
-            echo "go version: $(go version)"
-            grep -E '^go ' go.mod
-            GOOS=android GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/$DEST/arm64-v8a/libdnsttclient.so" ./dnstt-client
-            GOOS=android GOARCH=arm GOARM=7 CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/$DEST/armeabi-v7a/libdnsttclient.so" ./dnstt-client
-            GOOS=android GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/$DEST/x86_64/libdnsttclient.so" ./dnstt-client
-            GOOS=android GOARCH=386 CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/$DEST/x86/libdnsttclient.so" ./dnstt-client
-            ls -la "$GITHUB_WORKSPACE/$DEST"/*
-          }
-          if ! main 2>&1 | tee "$LOG"; then
-            tail -60 "$LOG" | while IFS= read -r line; do
-              clean=$(printf '%s' "$line" | sed 's/%/%25/g; s/\r//g' | cut -c1-400)
-              echo "::error::$clean"
-            done
-            exit 1
-          fi
+          DEST=app/src/main/jniLibs
+          rm -rf "$DEST" && mkdir -p "$DEST/arm64-v8a" "$DEST/armeabi-v7a" "$DEST/x86_64" "$DEST/x86"
+          curl -fL --retry 3 --retry-delay 5 -o /tmp/dnstt.tar.gz "https://codeload.github.com/samanajd2/dnstt/tar.gz/$DNSTT_COMMIT"
+          ACTUAL=$(sha256sum /tmp/dnstt.tar.gz | awk '{print $1}')
+          echo "::notice::dnstt source tarball sha256=$ACTUAL"
+          test "$ACTUAL" = "$DNSTT_TARBALL_SHA256" || { echo "::error::dnstt source tarball sha256 mismatch: expected $DNSTT_TARBALL_SHA256 got $ACTUAL"; exit 1; }
+          tar -xzf /tmp/dnstt.tar.gz -C /tmp
+          cd "/tmp/dnstt-$DNSTT_COMMIT"
+          echo "go version: $(go version)"
+          grep -E '^go ' go.mod
+          # One build per ABI as a plain top-level command. Deliberately NOT
+          # wrapped in a shell function called from an `if` condition: POSIX
+          # disables `set -e` inside such a function, which is exactly how
+          # three of these four builds once failed silently while the step
+          # stayed green and only the arm64 payload reached the APK.
+          # Each failure prints the compiler output as annotations and stops.
+          for spec in "arm64-v8a arm64 " "armeabi-v7a arm 7" "x86_64 amd64 " "x86 386 "; do
+            set -- $spec
+            ABI=$1; GOARCH_V=$2; GOARM_V=$3
+            OUT="$GITHUB_WORKSPACE/$DEST/$ABI/libdnsttclient.so"
+            echo "building dnstt-client for $ABI (GOARCH=$GOARCH_V GOARM=$GOARM_V)"
+            if ! GOOS=android GOARCH=$GOARCH_V GOARM=$GOARM_V CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$OUT" ./dnstt-client 2>"/tmp/go-build-$ABI.log"; then
+              echo "::error::dnstt-client build FAILED for ABI $ABI"
+              head -40 "/tmp/go-build-$ABI.log" | while IFS= read -r line; do
+                clean=$(printf '%s' "$line" | sed 's/%/%25/g; s/\r//g' | cut -c1-400)
+                echo "::error::$clean"
+              done
+              exit 1
+            fi
+            test -s "$OUT" || { echo "::error::dnstt-client build produced no file for ABI $ABI"; exit 1; }
+            echo "built $ABI: $(stat -c%s "$OUT") bytes"
+          done
+          ls -la "$GITHUB_WORKSPACE/$DEST"/*
 
       - name: List built jniLibs payloads (diagnostics)
         run: |
@@ -195,8 +203,9 @@ jobs:
           set -e
           APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
           echo "checking $APK"
-          unzip -l "$APK" | grep -E 'lib/(arm64-v8a|armeabi-v7a|x86_64|x86)/libdnsttclient\.so' || { echo "::error::dnstt native client missing from APK"; exit 1; }
-          echo "native engine payloads present"
+          COUNT=$(unzip -l "$APK" | grep -cE 'lib/(arm64-v8a|armeabi-v7a|x86_64|x86)/libdnsttclient\.so' || true)
+          test "$COUNT" = "4" || { echo "::error::dnstt native client must be present for all 4 ABIs in the debug APK, found $COUNT"; exit 1; }
+          echo "native engine payloads present for all 4 ABIs"
 
       - name: Checksum debug APK
         run: |
