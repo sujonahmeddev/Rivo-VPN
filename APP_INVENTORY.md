@@ -213,7 +213,7 @@ Import / Export / New Collection আগের জায়গাতেই আছ
 - Expiry (Settings-এর default অনুযায়ী/বাছাই) → "Export .rivo" বোতাম → system share/save
 
 ### ৪.১২ Import (sheet + ফাইল খোলা)
-- প্রবেশ: Quick Actions-এর Import, Configs-এর খালি অবস্থা, .rivo ফাইলে tap, share, `rivo://import`
+- প্রবেশ: Configs-এর খালি অবস্থার "Import .rivo" বোতাম, Settings → Restore, .rivo ফাইলে tap, share, `rivo://import`
 - ধাপগুলো দেখায়: Reading file… → password লাগলে "Password-protected file" dialog (ভুল হলে error) →
   "Import complete": কোন config এলো (সর্বোচ্চ ৬টা নাম + "…and N more"), duplicate skip সংখ্যা,
   expiry তারিখ; recipient মিললে "Authorized via this device's access token", password দিয়ে খুললে
