@@ -69,30 +69,69 @@ jobs:
           DNSTT_TARBALL_SHA256: "bfaf91995ba3b387660394c27340917dbfd5b2ca22e8fbd10250519b7a64e374"
         run: |
           set -e
-          LOG=/tmp/dnstt-build.log
-          main() {
-            DEST=app/src/main/jniLibs
-            rm -rf "$DEST" && mkdir -p "$DEST/arm64-v8a" "$DEST/armeabi-v7a" "$DEST/x86_64"
-            curl -fL --retry 3 --retry-delay 5 -o /tmp/dnstt.tar.gz "https://codeload.github.com/samanajd2/dnstt/tar.gz/$DNSTT_COMMIT"
-            ACTUAL=$(sha256sum /tmp/dnstt.tar.gz | awk '{print $1}')
-            echo "::notice::dnstt source tarball sha256=$ACTUAL"
-            test "$ACTUAL" = "$DNSTT_TARBALL_SHA256" || { echo "::error::dnstt source tarball sha256 mismatch: expected $DNSTT_TARBALL_SHA256 got $ACTUAL"; exit 1; }
-            tar -xzf /tmp/dnstt.tar.gz -C /tmp
-            cd "/tmp/dnstt-$DNSTT_COMMIT"
-            echo "go version: $(go version)"
-            grep -E '^go ' go.mod
-            GOOS=android GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/$DEST/arm64-v8a/libdnsttclient.so" ./dnstt-client
-            GOOS=android GOARCH=arm GOARM=7 CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/$DEST/armeabi-v7a/libdnsttclient.so" ./dnstt-client
-            GOOS=android GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$GITHUB_WORKSPACE/$DEST/x86_64/libdnsttclient.so" ./dnstt-client
-            ls -la "$GITHUB_WORKSPACE/$DEST"/*
-          }
-          if ! main 2>&1 | tee "$LOG"; then
-            tail -60 "$LOG" | while IFS= read -r line; do
-              clean=$(printf '%s' "$line" | sed 's/%/%25/g; s/\r//g' | cut -c1-400)
-              echo "::error::$clean"
-            done
-            exit 1
-          fi
+          DEST=app/src/main/jniLibs
+          rm -rf "$DEST" && mkdir -p "$DEST/arm64-v8a" "$DEST/armeabi-v7a" "$DEST/x86_64" "$DEST/x86"
+          curl -fL --retry 3 --retry-delay 5 -o /tmp/dnstt.tar.gz "https://codeload.github.com/samanajd2/dnstt/tar.gz/$DNSTT_COMMIT"
+          ACTUAL=$(sha256sum /tmp/dnstt.tar.gz | awk '{print $1}')
+          echo "::notice::dnstt source tarball sha256=$ACTUAL"
+          test "$ACTUAL" = "$DNSTT_TARBALL_SHA256" || { echo "::error::dnstt source tarball sha256 mismatch: expected $DNSTT_TARBALL_SHA256 got $ACTUAL"; exit 1; }
+          tar -xzf /tmp/dnstt.tar.gz -C /tmp
+          cd "/tmp/dnstt-$DNSTT_COMMIT"
+          echo "go version: $(go version)"
+          grep -E '^go ' go.mod
+          # One build per ABI as a plain top-level command. Deliberately NOT
+          # wrapped in a shell function called from an `if` condition: POSIX
+          # disables `set -e` inside such a function, which is exactly how
+          # three of these four builds once failed silently while the step
+          # stayed green and only the arm64 payload reached the APK.
+          # Each failure prints the compiler output as annotations and stops.
+          # android/arm (and some other 32-bit targets) have no internal
+          # linking in Go: "android/arm requires external (cgo) linking".
+          # Those ABIs are retried with the NDK clang (API 24 = minSdk);
+          # arm64 builds fine with CGO_ENABLED=0.
+          NDK_DIR=$(ls -d "$ANDROID_HOME"/ndk/* 2>/dev/null | sort -V | tail -1 || true)
+          for spec in "arm64-v8a arm64 - aarch64-linux-android24" "armeabi-v7a arm 7 armv7a-linux-androideabi24" "x86_64 amd64 - x86_64-linux-android24" "x86 386 - i686-linux-android24"; do
+            set -- $spec
+            ABI=$1; GOARCH_V=$2; GOARM_V=$3; TRIPLE=$4
+            [ "$GOARM_V" = "-" ] && GOARM_V=""
+            OUT="$GITHUB_WORKSPACE/$DEST/$ABI/libdnsttclient.so"
+            LOGF="/tmp/go-build-$ABI.log"
+            echo "building dnstt-client for $ABI (GOARCH=$GOARCH_V GOARM=${GOARM_V:-default})"
+            if ! GOOS=android GOARCH=$GOARCH_V GOARM=$GOARM_V CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$OUT" ./dnstt-client 2>"$LOGF"; then
+              if grep -q "requires external (cgo) linking" "$LOGF"; then
+                echo "ABI $ABI needs cgo — retrying with NDK clang ($TRIPLE)"
+                if [ -z "$NDK_DIR" ]; then
+                  yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;26.3.11579264" >/dev/null
+                  NDK_DIR="$ANDROID_HOME/ndk/26.3.11579264"
+                fi
+                CC_BIN="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/$TRIPLE-clang"
+                test -x "$CC_BIN" || { echo "::error::NDK clang not found at $CC_BIN"; exit 1; }
+                if ! GOOS=android GOARCH=$GOARCH_V GOARM=$GOARM_V CGO_ENABLED=1 CC="$CC_BIN" go build -trimpath -ldflags='-s -w' -o "$OUT" ./dnstt-client 2>"$LOGF"; then
+                  echo "::error::dnstt-client cgo build FAILED for ABI $ABI"
+                  head -40 "$LOGF" | while IFS= read -r line; do
+                    clean=$(printf '%s' "$line" | sed 's/%/%25/g; s/\r//g' | cut -c1-400)
+                    echo "::error::$clean"
+                  done
+                  exit 1
+                fi
+              else
+                echo "::error::dnstt-client build FAILED for ABI $ABI"
+                head -40 "$LOGF" | while IFS= read -r line; do
+                  clean=$(printf '%s' "$line" | sed 's/%/%25/g; s/\r//g' | cut -c1-400)
+                  echo "::error::$clean"
+                done
+                exit 1
+              fi
+            fi
+            test -s "$OUT" || { echo "::error::dnstt-client build produced no file for ABI $ABI"; exit 1; }
+            echo "built $ABI: $(stat -c%s "$OUT") bytes"
+          done
+          ls -la "$GITHUB_WORKSPACE/$DEST"/*
+
+      - name: List built jniLibs payloads (diagnostics)
+        run: |
+          echo "::notice::jniLibs on disk: $(find app/src/main/jniLibs -type f | sort | tr '\n' ' ')"
+          find app/src/main/jniLibs -type f | sort
 
       - name: Make gradlew executable
         run: chmod +x gradlew
@@ -189,8 +228,9 @@ jobs:
           set -e
           APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
           echo "checking $APK"
-          unzip -l "$APK" | grep -E 'lib/(arm64-v8a|armeabi-v7a|x86_64)/libdnsttclient\.so' || { echo "::error::dnstt native client missing from APK"; exit 1; }
-          echo "native engine payloads present"
+          COUNT=$(unzip -l "$APK" | grep -cE 'lib/(arm64-v8a|armeabi-v7a|x86_64|x86)/libdnsttclient\.so' || true)
+          test "$COUNT" = "4" || { echo "::error::dnstt native client must be present for all 4 ABIs in the debug APK, found $COUNT"; exit 1; }
+          echo "native engine payloads present for all 4 ABIs"
 
       - name: Checksum debug APK
         run: |
@@ -260,6 +300,39 @@ jobs:
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: ./gradlew :app:assembleRelease --stacktrace --no-daemon --console=plain
+
+      # Regression gate for the v1.1.3 field bug: the payload being IN the
+      # APK is not enough — DnsttRuntime executes it from nativeLibraryDir,
+      # which only works if the installer EXTRACTS the .so, which only
+      # happens when the entry is stored compressed (legacy packaging).
+      # A STORED entry means "present but unrunnable on every phone".
+      - name: Verify release payloads are install-extractable
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          python3 - "$APK" <<'PYEOF'
+          import sys, zipfile
+          abis = ["arm64-v8a", "armeabi-v7a", "x86_64", "x86"]
+          z = zipfile.ZipFile(sys.argv[1])
+          entries = {i.filename: i for i in z.infolist()}
+          lib_entries = sorted(n for n in entries if n.startswith("lib/"))
+          print(f"::notice::release APK lib entries ({len(lib_entries)}): {', '.join(lib_entries) if lib_entries else 'NONE'}")
+          import subprocess
+          found = subprocess.run(["find", "app/build", "-name", "libdnsttclient.so"], capture_output=True, text=True).stdout.strip()
+          print(f"::notice::libdnsttclient.so under app/build: {found if found else 'NONE'}")
+          ok = True
+          for abi in abis:
+              name = f"lib/{abi}/libdnsttclient.so"
+              info = entries.get(name)
+              if info is None:
+                  print(f"::error::missing payload {name}")
+                  ok = False
+              elif info.compress_type != zipfile.ZIP_DEFLATED:
+                  print(f"::error::{name} is STORED — installer will not extract it to nativeLibraryDir; the client would be unrunnable (jniLibs useLegacyPackaging must be true)")
+                  ok = False
+              else:
+                  print(f"payload OK (compressed, extracted at install): {name}")
+          sys.exit(0 if ok else 1)
+          PYEOF
 
       - name: Checksum release APK
         run: |

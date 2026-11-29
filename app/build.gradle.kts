@@ -84,6 +84,19 @@ android {
     composeOptions { kotlinCompilerExtensionVersion = "1.5.14" }
 
     packaging {
+        jniLibs {
+            // CRITICAL: the dnstt client is EXECUTED as a standalone process
+            // from applicationInfo.nativeLibraryDir (see DnsttRuntime), so its
+            // .so must be extracted onto the filesystem at install time.
+            // AGP 8 defaults useLegacyPackaging=false (extractNativeLibs=false):
+            // the .so then stays inside the APK (dlopen-only), File.exists() in
+            // nativeLibraryDir is false on every device, and the engine
+            // honestly-but-wrongly reported "not bundled" (field bug, v1.1.3).
+            // Legacy packaging stores the .so compressed and the installer
+            // extracts it with execute permission — the only arrangement in
+            // which a bundled binary can actually be run.
+            useLegacyPackaging = true
+        }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
             excludes += "META-INF/versions/**"

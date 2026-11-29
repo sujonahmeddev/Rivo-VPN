@@ -15,10 +15,14 @@ decision. This document describes what remains.
   `sha256 = bfaf91995ba3b387660394c27340917dbfd5b2ca22e8fbd10250519b7a64e374`
   (verified on every CI build).
 - **Build:** CI compiles `dnstt-client` from that source with the Go toolchain
-  (`CGO_ENABLED=0`, `GOOS=android`) for `arm64-v8a`, `armeabi-v7a` (GOARM=7) and
-  `x86_64`, installs the binaries as `libdnsttclient.so` in `jniLibs`, and Android
-  unpacks them to the executable `nativeLibraryDir` — the only location an app
-  can exec a binary from. License text: `docs/licenses/dnstt-COPYING` (CC0-1.0).
+  (`CGO_ENABLED=0`, `GOOS=android`) for `arm64-v8a`, `armeabi-v7a` (GOARM=7),
+  `x86_64` and `x86` (32-bit), installs the binaries as `libdnsttclient.so` in
+  `jniLibs`, and — because the app sets `jniLibs.useLegacyPackaging=true` —
+  Android extracts them at install time to the executable `nativeLibraryDir`,
+  the only location an app can exec a binary from. (With AGP 8's default
+  packaging the .so would stay inside the APK and could never be executed;
+  that was the v1.1.3 "not bundled" field bug.) License text:
+  `docs/licenses/dnstt-COPYING` (CC0-1.0).
 - **Runtime:** `DnsSshEngine` spawns the client as a subprocess
   (`dnstt-client -udp|-dot|-doh … -pubkey <64hex> <domain> 127.0.0.1:<port>`),
   waits for the local TCP listener (bounded, with early exit + stderr capture on
@@ -77,10 +81,13 @@ Room `MIGRATION_2_3` together with the subscription feature.
 
 ## ABI / packaging matrix (CI-produced APKs)
 
-| Payload | arm64-v8a | armeabi-v7a | x86_64 |
-|---|---|---|---|
-| dnstt client (`libdnsttclient.so`, static, source-built) | ✓ | ✓ | ✓ |
+| Payload | arm64-v8a | armeabi-v7a | x86_64 | x86 |
+|---|---|---|---|---|
+| dnstt client (`libdnsttclient.so`, static, source-built) | ✓ | ✓ | ✓ | ✓ |
 
 The CI `Verify APK contains native engine payloads` step fails the build if
-the dnstt client is missing from the debug APK. There is no longer any
-libv2ray/Xray payload in the APK.
+the dnstt client is missing from the debug APK, and
+`Verify release payloads are install-extractable` fails it if any release-APK
+payload is stored uncompressed (which would stop the installer extracting
+it, making the client unrunnable). There is no longer any libv2ray/Xray
+payload in the APK.
