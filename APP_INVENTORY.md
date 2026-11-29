@@ -116,18 +116,19 @@ Import / Export / New Collection আগের জায়গাতেই আছ
   "DNSTT + SSH / Configuration", ডানে বেগুনি গোল "?" আইকন (DNS Address-এর ব্যাখ্যা dialog)
 - বেগুনি wave হেডারের উপর protocol কার্ড: বেগুনি টাইলে terminal আইকন, "**DNSTT + SSH**",
   নিচে "Configure your server details"
-- Field কার্ডগুলো: সাদা, গোল কোণ, বামে বেগুনি আইকন, গাঢ় label-এর নিচে ধূসর placeholder:
+- Field কার্ডগুলো: সাদা, গোল কোণ, বামে বেগুনি আইকন, গাঢ় label-এর নিচে ধূসর placeholder।
+  প্রধান field ঠিক ছয়টা (মালিকের reference ছবি অনুযায়ী, এই ক্রমে):
   1. **Remarks** (pencil আইকন; placeholder "e.g. My SSH Server")
-  2. **Address** (globe আইকন) = **DNS Address** (resolver; default `8.8.8.8`)
-  3. **Port** (server আইকন) = **SSH Port** (default 22)
-  4. **Username** (person আইকন; "Enter username")
-  5. **Password** (lock আইকন; ডানে চোখ show/hide; "Enter password")
+  2. **DNS address** (globe আইকন; default `8.8.8.8`; ডানে "?" help আইকন → ব্যাখ্যা dialog)
+  3. **Nameserver** (placeholder "ns.example.com")
+  4. **Public key** (64 hex digit, monospace; শুধু hex অক্ষর ঢুকতে পারে)
+  5. **Username** (person আইকন; "Enter username")
+  6. **Password** (lock আইকন; ডানে চোখ show/hide; "Enter password")
 - **Advanced Settings (Optional)** — gear আইকনসহ খোলা-যায় এমন সারি (chevron); ভেতরে:
-  **Nameserver** (যেমন ns.example.com; **বাধ্যতামূলক**), **Public Key** (64 hex digit, monospace;
-  **বাধ্যতামূলক**), DNS transport chips (**UDP :53** / **DoT :853** / **DoH (HTTPS)**),
+  SSH Port (default 22), DNS transport chips (**UDP :53** / **DoT :853** / **DoH (HTTPS)**),
   DoH URL (default https://dns.google/dns-query, শুধু DoH বাছলে দেখায়),
-  Host key fingerprint (optional), Keep-alive (30s), Timeout (15s), Private key (optional, PEM)
-  — Advanced-এর ভেতরে হলেও Nameserver/Public Key খালি রাখলে সেভ হবে না, error দেখাবে
+  Host key fingerprint (optional, SSH key pinning), Keep-alive (30s), Timeout (15s),
+  Private key (optional, PEM, একাধিক লাইন)
 - সেভ: একদম নিচে পুরো চওড়া বেগুনি gradient বোতাম "**Save Configuration**" (save আইকনসহ);
   উপরে আলাদা Cancel/Save আর নেই
 - Save চাপলে আসল engine validation: ভুল থাকলে লাল card-এ পয়েন্ট ধরে error তালিকা; সঠিক হলে তবেই সেভ
@@ -313,3 +314,10 @@ FOREGROUND_SERVICE_SPECIAL_USE, POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED +
    **Public Key** প্রধান তালিকা থেকে সরে **Advanced Settings (Optional)**-এর ভেতরে
    গেছে — তবে দুটোই আগের মতোই বাধ্যতামূলক (খালি রাখলে সেভ হবে না)।
    ডেটা মডেল (VpnConfig) অপরিবর্তিত — শুধু কোন field কোন পর্দার কোথায় বসে তা বদলেছে।
+   → **পরের এন্ট্রি (৪) দিয়ে এই সিদ্ধান্ত বদলে গেছে।**
+4. **আসল ছয়টা field-ই প্রধান (মালিকের reference ছবি, এন্ট্রি ৩ বাতিল):** DNSTT + SSH
+   ফর্মের প্রধান field ছয়টাই — **Remarks, DNS address (8.8.8.8, "?" help সহ),
+   Nameserver (ns.example.com), Public key, Username, Password** — নকশা-ছবির
+   Address/Port প্রধান field হিসেবে থাকছে না; SSH Port আগের মতোই Advanced-এর ভেতরে।
+   পর্দার সাজ আগের design ছবির মতোই (wave হেডার, আইকন field কার্ড, নিচে
+   Save Configuration বোতাম)।
