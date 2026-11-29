@@ -85,18 +85,43 @@ jobs:
           # three of these four builds once failed silently while the step
           # stayed green and only the arm64 payload reached the APK.
           # Each failure prints the compiler output as annotations and stops.
-          for spec in "arm64-v8a arm64 " "armeabi-v7a arm 7" "x86_64 amd64 " "x86 386 "; do
+          # android/arm (and some other 32-bit targets) have no internal
+          # linking in Go: "android/arm requires external (cgo) linking".
+          # Those ABIs are retried with the NDK clang (API 24 = minSdk);
+          # arm64 builds fine with CGO_ENABLED=0.
+          NDK_DIR=$(ls -d "$ANDROID_HOME"/ndk/* 2>/dev/null | sort -V | tail -1 || true)
+          for spec in "arm64-v8a arm64 - aarch64-linux-android24" "armeabi-v7a arm 7 armv7a-linux-androideabi24" "x86_64 amd64 - x86_64-linux-android24" "x86 386 - i686-linux-android24"; do
             set -- $spec
-            ABI=$1; GOARCH_V=$2; GOARM_V=$3
+            ABI=$1; GOARCH_V=$2; GOARM_V=$3; TRIPLE=$4
+            [ "$GOARM_V" = "-" ] && GOARM_V=""
             OUT="$GITHUB_WORKSPACE/$DEST/$ABI/libdnsttclient.so"
-            echo "building dnstt-client for $ABI (GOARCH=$GOARCH_V GOARM=$GOARM_V)"
-            if ! GOOS=android GOARCH=$GOARCH_V GOARM=$GOARM_V CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$OUT" ./dnstt-client 2>"/tmp/go-build-$ABI.log"; then
-              echo "::error::dnstt-client build FAILED for ABI $ABI"
-              head -40 "/tmp/go-build-$ABI.log" | while IFS= read -r line; do
-                clean=$(printf '%s' "$line" | sed 's/%/%25/g; s/\r//g' | cut -c1-400)
-                echo "::error::$clean"
-              done
-              exit 1
+            LOGF="/tmp/go-build-$ABI.log"
+            echo "building dnstt-client for $ABI (GOARCH=$GOARCH_V GOARM=${GOARM_V:-default})"
+            if ! GOOS=android GOARCH=$GOARCH_V GOARM=$GOARM_V CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$OUT" ./dnstt-client 2>"$LOGF"; then
+              if grep -q "requires external (cgo) linking" "$LOGF"; then
+                echo "ABI $ABI needs cgo — retrying with NDK clang ($TRIPLE)"
+                if [ -z "$NDK_DIR" ]; then
+                  yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;26.3.11579264" >/dev/null
+                  NDK_DIR="$ANDROID_HOME/ndk/26.3.11579264"
+                fi
+                CC_BIN="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/$TRIPLE-clang"
+                test -x "$CC_BIN" || { echo "::error::NDK clang not found at $CC_BIN"; exit 1; }
+                if ! GOOS=android GOARCH=$GOARCH_V GOARM=$GOARM_V CGO_ENABLED=1 CC="$CC_BIN" go build -trimpath -ldflags='-s -w' -o "$OUT" ./dnstt-client 2>"$LOGF"; then
+                  echo "::error::dnstt-client cgo build FAILED for ABI $ABI"
+                  head -40 "$LOGF" | while IFS= read -r line; do
+                    clean=$(printf '%s' "$line" | sed 's/%/%25/g; s/\r//g' | cut -c1-400)
+                    echo "::error::$clean"
+                  done
+                  exit 1
+                fi
+              else
+                echo "::error::dnstt-client build FAILED for ABI $ABI"
+                head -40 "$LOGF" | while IFS= read -r line; do
+                  clean=$(printf '%s' "$line" | sed 's/%/%25/g; s/\r//g' | cut -c1-400)
+                  echo "::error::$clean"
+                done
+                exit 1
+              fi
             fi
             test -s "$OUT" || { echo "::error::dnstt-client build produced no file for ABI $ABI"; exit 1; }
             echo "built $ABI: $(stat -c%s "$OUT") bytes"
