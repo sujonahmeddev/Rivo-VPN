@@ -121,7 +121,9 @@ fail করেছে — compile/test ধাপ পর্যন্ত পৌঁ�
 | ২ | Export-এ Recipients অংশ | পুরোপুরি মিসিং (১-এর উপর নির্ভরশীল) |
 | ৩ | .rivo ফরম্যাট আসল RIVO-1-এর সঙ্গে মেলানো (নইলে দুই অ্যাপের ফাইল চলবে না) | বড় পার্থক্য |
 | ৪ | Export password ঐচ্ছিক করা + Settings-এর ডিফল্ট মানা | আচরণের পার্থক্য |
-| ৫ | + বোতাম সরাসরি Select Protocol (PlusMenu বাড়তি ধাপ বাদ) | ডিজাইন সিদ্ধান্তের বিপরীত |
-| ৬ | dnstt binary (jniLibs) — বাইরে থেকে দিতে হবে | অবকাঠামো |
-| ৭ | CI-র Android SDK ধাপ ঠিক করা (compile প্রমাণের জন্য) | অবকাঠামো |
-| ৮ | বাড়তি Filename/Message field ও export-select ধাপ, ছোট কপি, compileSdk | ছোট পার্থক্য |
+| ৫ | dnstt binary (jniLibs) — বাইরে থেকে দিতে হবে | অবকাঠামো |
+| ৬ | CI-র Android SDK ধাপ ঠিক করা (compile প্রমাণের জন্য) | অবকাঠামো |
+| ৭ | বাড়তি Filename/Message field ও export-select ধাপ, ছোট কপি, compileSdk | ছোট পার্থক্য |
+
+> দ্রষ্টব্য: নিচের বারের +-এর PlusMenu মালিকের নিজের নতুন ডিজাইন — ঠিক করার
+> তালিকা থেকে বাদ।
