@@ -40,8 +40,8 @@
 - password ছাড়া খোলার "open entry" নেই; recipient entry-এর জায়গাই নেই
 - metadata-তে `appVersion` নেই; payload-এ আসল অ্যাপে নেই এমন বাড়তি
   **"message"** field আছে
-- **ফলাফল:** পুরনো অ্যাপের export করা .rivo ফাইল নতুন অ্যাপে import হবে না
-  (Invalid file দেখাবে), নতুনের ফাইলও পুরনোটায় চলবে না
+- (পরিণতি: পুরনো অ্যাপের export করা .rivo ফাইল নতুন অ্যাপে import হবে না —
+  মালিকের সিদ্ধান্ত অনুযায়ী এটি গ্রহণযোগ্য।)
 
 ### ২. Export-এ password বাধ্যতামূলক (আসলে ঐচ্ছিক)
 - আসল: "Password protect" **switch** — বন্ধ রাখলে password ছাড়াই export হয়;
@@ -120,10 +120,11 @@ fail করেছে — compile/test ধাপ পর্যন্ত পৌঁ�
 | ১ | Device Token + Device Access স্ক্রিন + Settings বিভাগ | পুরোপুরি মিসিং |
 | ২ | Export-এ Recipients অংশ | পুরোপুরি মিসিং (১-এর উপর নির্ভরশীল) |
 | ৩ | .rivo ফরম্যাট আসল RIVO-1-এর সঙ্গে মেলানো (নইলে দুই অ্যাপের ফাইল চলবে না) | বড় পার্থক্য |
-| ৪ | Export password ঐচ্ছিক করা + Settings-এর ডিফল্ট মানা | আচরণের পার্থক্য |
-| ৫ | dnstt binary (jniLibs) — বাইরে থেকে দিতে হবে | অবকাঠামো |
-| ৬ | CI-র Android SDK ধাপ ঠিক করা (compile প্রমাণের জন্য) | অবকাঠামো |
-| ৭ | বাড়তি Filename/Message field ও export-select ধাপ, ছোট কপি, compileSdk | ছোট পার্থক্য |
+| ৩ | Export password ঐচ্ছিক করা + Settings-এর ডিফল্ট মানা | আচরণের পার্থক্য |
+| ৪ | dnstt binary (jniLibs) — বাইরে থেকে দিতে হবে | অবকাঠামো |
+| ৫ | CI-র Android SDK ধাপ ঠিক করা (compile প্রমাণের জন্য) | অবকাঠামো |
+| ৬ | বাড়তি Filename/Message field ও export-select ধাপ, ছোট কপি, compileSdk | ছোট পার্থক্য |
 
-> দ্রষ্টব্য: নিচের বারের +-এর PlusMenu মালিকের নিজের নতুন ডিজাইন — ঠিক করার
-> তালিকা থেকে বাদ।
+> দ্রষ্টব্য: (ক) নিচের বারের +-এর PlusMenu মালিকের নিজের নতুন ডিজাইন, (খ) .rivo
+> ফরম্যাট পুরনো অ্যাপের (RIVO-1) সঙ্গে না মিললেও চলবে, কারণ পুরনো অ্যাপ আর
+> ব্যবহার হবে না — দুটোই ঠিক করার তালিকা থেকে বাদ।
