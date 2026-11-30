@@ -116,6 +116,27 @@ Message বাদ, compileSdk 34; Task 7-এর ১–৮ নম্বর test �
 
 ---
 
+## আপডেট (2026-11-30) — তৃতীয় রাউন্ড + engine prompt প্রয়োগ (commits `d0a0810`, `1faa8fb`)
+
+**হয়ে গেছে (কোড+CI যাচাই):**
+- CI-তে sdkmanager ফিক্স কাজ করেছে — **৪টা ABI-র dnstt binary-ই তৈরি সফল** (ইতিহাসে প্রথম)
+- Editor থেকে Advanced পুরোপুরি বাদ (শুধু ৬ field)
+- File Lock (Export সুইচ, locked flag, DB migration, Redactor, tester/logs সুরক্ষা)
+- Message+Link (Settings সেভ, Export field, Home-এ connected অবস্থায় bar)
+- QR Share + QR Scan (ZXing/CameraX, chunk codec)
+- Engine prompt: SshHostKeyStore (TOFU), SshTunnelEngine বড় আপডেট, IPv6 validation
+
+**একমাত্র বাকি বাধা:** CI এখন "Run unit tests and Android Lint" ধাপে fail
+(দুটো run-ই: 46409133598, 46411697313) — annotation-এ KSP error
+("ApplicationManager.getApplication() is null")। test নাকি lint, কোনটা —
+log এখান থেকে টানা যায় না (blocked host)। সম্ভাব্য কারণ: KSP/Kotlin
+সংস্করণের mismatch অথবা নতুন test compile error। পরের ধাপ: ঐ ধাপ দুটো
+আলাদা step-এ ভাগ করে আসল error বের করা।
+
+**যাচাই বাকি (আগের মতোই):** সম্পূর্ণ সবুজ CI, ফোনে আসল connect test।
+
+---
+
 ## ক. একদম মিসিং (কোডে কোথাও নেই)
 
 ### ১. পুরো Device Token ব্যবস্থা — **সবচেয়ে বড় ঘাটতি**
