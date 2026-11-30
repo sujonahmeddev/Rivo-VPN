@@ -28,6 +28,23 @@ Message বাদ, compileSdk 34; Task 7-এর ১–৮ নম্বর test �
 
 ---
 
+## মালিকের নতুন ডিজাইন সিদ্ধান্ত (2026-11-30, স্ক্রিনশট দেখে)
+
+1. **Settings থেকে দুই সেকশন সরবে (শুধু Settings UI থেকে):** "Config management"
+   (Import duplicates / Password-protect exports / Default export expiry) এবং
+   "Backup & restore" (Export backup / Restore)। Functionality অন্য জায়গা থেকে
+   থাকবে: Export Configs স্ক্রিন থেকেই হবে (Password switch default **বন্ধ**,
+   Expiry default **Never** — বর্তমান default-ই), Import ফাইল/Restore আগের মতোই।
+2. **পুরো অ্যাপে বাড়তি লেখা সরবে:** option-এর নিচের লম্বা ব্যাখ্যা/subtitle-এর
+   কারণে premium লাগে না। নিয়ম: শুধু **এক লাইনের ছোট subtitle** থাকতে পারে
+   (যেমন timeout মান, SSID নাম); ২+ লাইনের ব্যাখ্যা-প্যারাগ্রাফ সব স্ক্রিন থেকে বাদ।
+3. **সতর্ক লেখাও ব্যতিক্রম নয়:** Kill switch ব্যাখ্যা, Export amber warning,
+   Device Access-এর Honest limits-জাতীয় লেখাও বাদ বা সর্বোচ্চ এক লাইনে।
+   (Functional লেখা — error message, status, button label, dialog-এর মূল বার্তা —
+   থাকবে।)
+
+---
+
 ## ক. একদম মিসিং (কোডে কোথাও নেই)
 
 ### ১. পুরো Device Token ব্যবস্থা — **সবচেয়ে বড় ঘাটতি**
