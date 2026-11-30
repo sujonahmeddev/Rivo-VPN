@@ -151,6 +151,12 @@ log এখান থেকে টানা যায় না (blocked host)।
   (Reality আলাদা protocol নয়, VLESS editor-এর TLS অংশে থাকবে)
 - **মালিকের সিদ্ধান্ত:** Proxy-গুলো আলাদা আলাদা নয় — একটাই "Proxy" কার্ড/editor
   থাকবে, ভেতরে **Proxy type বদলানো যাবে** (SOCKS / HTTP ড্রপডাউন)।
+- **রেফারেন্স (মালিকের পাঠানো, NetMod 4.3.0):** App size ~91 MB (installed)।
+  Protocol: VMess, VLess, Socks, Trojan, ShadowsocksR, Shadowsocks2022,
+  WireGuard, RAW config (JSON) — সব XRAY core; SSH ও DNSTT+SSH — NATIVE;
+  Hysteria2 — NEW। অর্থাৎ NetMod-এ আমাদের তালিকার বাইরে আছে **ShadowsocksR**
+  আর **RAW config (JSON)** import; TUIC নেই। Core হিসেবে ওরা Xray ব্যবহার
+  করে (Xray-তে Hysteria2/TUIC চলে না — ওটা আলাদাভাবে যোগ করেছে)।
 - প্রতিটা নতুন protocol-এর জন্য যা যা লাগবে: Select Protocol স্ক্রিনে কার্ড,
   স্ক্রিনশটের মতো editor (Remarks/Address/Port/Password/Transport/TLS ইত্যাদি),
   Configs-এ সেভ, আসল core দিয়ে Connect (Xray/sing-box জাতীয়), আর বিদ্যমান
