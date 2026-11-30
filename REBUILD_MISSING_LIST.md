@@ -128,3 +128,52 @@ fail করেছে — compile/test ধাপ পর্যন্ত পৌঁ�
 > দ্রষ্টব্য: (ক) নিচের বারের +-এর PlusMenu মালিকের নিজের নতুন ডিজাইন, (খ) .rivo
 > ফরম্যাট পুরনো অ্যাপের (RIVO-1) সঙ্গে না মিললেও চলবে, কারণ পুরনো অ্যাপ আর
 > ব্যবহার হবে না — দুটোই ঠিক করার তালিকা থেকে বাদ।
+
+---
+
+## ঙ. Export / Import বিস্তারিত যাচাই (স্ক্রিন ধরে ধরে, ২০২৬-১১-৩০)
+
+ExportScreen.kt (৫১৯ লাইন) ও ImportDialogHost.kt (৩৬৭ লাইন) পুরো পড়ে মেলানো।
+
+### Export — যা মিসিং
+1. **Recipients (optional) অংশ পুরোপুরি নেই** — নির্দিষ্ট ডিভাইসের RIVO1 টোকেন
+   বসিয়ে ফাইল শুধু ওই ডিভাইসের জন্য বন্ধ করার সুবিধা (টোকেন ব্যবস্থাই নেই, ক.১)।
+2. **Password protect switch নেই** — password সবসময় বাধ্যতামূলক। আসল অ্যাপে
+   switch বন্ধ রাখলে password ছাড়াও export হয়।
+3. **Settings-এর "Password-protect exports" ডিফল্ট মানা হয় না** — Export
+   স্ক্রিন শুধু `exportExpiryDays` পড়ে, `exportPasswordProtection` পড়েই না
+   (Settings-এর toggle-টা কার্যত মৃত)।
+4. Recipients থাকলে দেখানো সতর্কবার্তা ("Only the selected devices will be
+   able to decrypt…") — recipients না থাকায় এটাও নেই।
+
+### Export — যা আছে (ঠিকঠাক)
+- Target অনুযায়ী তালিকা ও label (all / ids: / collection:), "Resolving
+  selection…", খালি হলে "Nothing to export — …"
+- অন্তর্ভুক্ত config-এর তালিকা (সর্বোচ্চ ৮ + "…and N more") + protocol badge
+- File title (ডিফল্ট: একটা config হলে তার নাম; খালি রাখলে "Rivo export")
+- Expiry chips (Never/7/30/90/365), ডিফল্ট Settings থেকে আসে
+- CreateDocument সেভ picker, "Encrypting…" অবস্থা, সফল হলে "Saved <file>
+  (N KB)" + আগের স্ক্রিনে snackbar, ব্যর্থ হলে "Export failed: …"
+- বাড়তি (আসলে নেই, ক্ষতিকর নয়): আলাদা Filename field, "Message from RIVO"
+  field, সেভ বাতিল করলে আলাদা বার্তা
+
+### Import — যা মিসিং
+1. **Access Denied ধারা নেই** — অন্য ডিভাইসের জন্য restricted ফাইল বোঝার/
+   দেখানোর ব্যবস্থা নেই (recipients না থাকারই ফল)।
+2. **"Authorized via this device's access token."** সাফল্য-বার্তা নেই।
+3. ছোট কপি পার্থক্য: "This is not a valid RIVO file." — আসলে "(bad magic,
+   structure or payload)" অংশসহ; নতুনে তার বদলে প্রযুক্তিগত কারণ (reason)
+   ছোট লেখায় ব্যবহারকারীকে দেখানো হয়।
+
+### Import — যা আছে (ঠিকঠাক)
+- Root-level dialog, ফাইলের queue (একটার পর একটা), picker/VIEW/SEND/deep link
+- "Reading file…" (বন্ধ করা যায় না), পড়া না গেলে "Could not read the
+  selected file."
+- Password dialog: "Password-protected file", ৬ অক্ষরের কমে error, Unlock
+- সাফল্য: “title”, "Unlocked with password." (নতুন অ্যাপে সব ফাইলই password-
+  সুরক্ষিত বলে সবসময় এটাই দেখায় — নকশা অনুযায়ী ঠিক), Imported তালিকা
+  (সর্বোচ্চ ৬ + "…and N more"), "N duplicate(s) skipped", "File expiry: …"
+- সব failure বার্তা হুবহু: Incorrect password / integrity / expired / empty /
+  no configurations / newer version
+- Duplicate চেনা ও ফাইলের ভেতরের পুনরাবৃত্তি বাদ — আছে
+- মেয়াদ যাচাই decrypt-এর আগেই হয় — আছে
