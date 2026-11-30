@@ -144,10 +144,11 @@ log এখান থেকে টানা যায় না (blocked host)।
    করে আসল error বের করা — KSP annotation দেখা গেছে) → সম্পূর্ণ সবুজ CI
 2. CI থেকে binaryসহ APK নিয়ে ফোনে আসল Connect test (DNSTT+SSH)
 
-### B. নতুন Protocol যোগ (মালিক স্ক্রিনশট পাঠিয়েছেন: Trojan, VMess)
-- মালিকের পাঠানো editor অনুযায়ী প্রায় নিশ্চিত: **Trojan**, **VMess**
-- বাছাই বাকি (মালিক টিক দিলে যোগ হবে): VLESS, Shadowsocks, Hysteria2, TUIC,
-  WireGuard, Reality (VLESS-এর সঙ্গে), SOCKS/HTTP, সরাসরি SSH
+### B. নতুন Protocol যোগ — মালিকের চূড়ান্ত বাছাই (2026-11-30): **সবগুলো**
+- **VLESS**, **VMess**, **Trojan**, **Shadowsocks** (SS 2022সহ), **Hysteria2**,
+  **TUIC**, **WireGuard**, **Reality** (VLESS-এর security অপশন হিসেবে),
+  **SOCKS/HTTP**, **সরাসরি SSH** — বিদ্যমান DNSTT+SSH-এর পাশাপাশি মোট ১১ ধরনের
+  কনফিগ (Reality আলাদা protocol নয়, VLESS editor-এর TLS অংশে থাকবে)
 - প্রতিটা নতুন protocol-এর জন্য যা যা লাগবে: Select Protocol স্ক্রিনে কার্ড,
   স্ক্রিনশটের মতো editor (Remarks/Address/Port/Password/Transport/TLS ইত্যাদি),
   Configs-এ সেভ, আসল core দিয়ে Connect (Xray/sing-box জাতীয়), আর বিদ্যমান
