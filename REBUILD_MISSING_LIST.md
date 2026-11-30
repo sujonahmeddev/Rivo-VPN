@@ -147,8 +147,10 @@ log এখান থেকে টানা যায় না (blocked host)।
 ### B. নতুন Protocol যোগ — মালিকের চূড়ান্ত বাছাই (2026-11-30): **সবগুলো**
 - **VLESS**, **VMess**, **Trojan**, **Shadowsocks** (SS 2022সহ), **Hysteria2**,
   **TUIC**, **WireGuard**, **Reality** (VLESS-এর security অপশন হিসেবে),
-  **SOCKS/HTTP**, **সরাসরি SSH** — বিদ্যমান DNSTT+SSH-এর পাশাপাশি মোট ১১ ধরনের
-  কনফিগ (Reality আলাদা protocol নয়, VLESS editor-এর TLS অংশে থাকবে)
+  **Proxy (SOCKS/HTTP একসাথে)**, **সরাসরি SSH** — বিদ্যমান DNSTT+SSH-এর পাশাপাশি
+  (Reality আলাদা protocol নয়, VLESS editor-এর TLS অংশে থাকবে)
+- **মালিকের সিদ্ধান্ত:** Proxy-গুলো আলাদা আলাদা নয় — একটাই "Proxy" কার্ড/editor
+  থাকবে, ভেতরে **Proxy type বদলানো যাবে** (SOCKS / HTTP ড্রপডাউন)।
 - প্রতিটা নতুন protocol-এর জন্য যা যা লাগবে: Select Protocol স্ক্রিনে কার্ড,
   স্ক্রিনশটের মতো editor (Remarks/Address/Port/Password/Transport/TLS ইত্যাদি),
   Configs-এ সেভ, আসল core দিয়ে Connect (Xray/sing-box জাতীয়), আর বিদ্যমান
