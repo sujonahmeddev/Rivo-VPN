@@ -1,0 +1,127 @@
+# নতুন অ্যাপে (Rivo-vpn-2) যা যা মিসিং / আলাদা — যাচাইকৃত তালিকা
+
+> যাচাইয়ের ভিত্তি: https://github.com/sujonahmeddev/Rivo-vpn-2 (clone করে পুরো
+> কোড পড়া হয়েছে) বনাম `APP_INVENTORY.md` + `MASTER_PROMPT.md` (আসল অ্যাপের
+> স্পেসিফিকেশন)। তারিখ: ২০২৬-১১-৩০।
+
+---
+
+## ক. একদম মিসিং (কোডে কোথাও নেই)
+
+### ১. পুরো Device Token ব্যবস্থা — **সবচেয়ে বড় ঘাটতি**
+আসল অ্যাপে প্রতিটা ডিভাইসের নিজস্ব পরিচয়-টোকেন থাকে: `RIVO1-XXXX-XXXX-...`
+(৮ গ্রুপ)। নতুন অ্যাপে **"RIVO1" লেখাটাই কোডে কোথাও নেই**। ফলে মিসিং:
+- টোকেন তৈরির কোড (DeviceTokenCodec)
+- **Device Access স্ক্রিন** (Settings → Access Token Manager → Access token) —
+  যেখানে নিজের টোকেন দেখা ও copy করা যায়
+- Settings-এ **"Access Token Manager" বিভাগটাই** নেই
+- নতুন অ্যাপের কোনো route-ই Device Access-এর জন্য নেই
+
+### ২. Export-এ Recipients (নির্দিষ্ট ডিভাইসের জন্য ফাইল)
+টোকেন না থাকায় এই পুরো অংশটাই নেই:
+- "Recipients (optional)" কার্ড — অন্য ডিভাইসের টোকেন বসিয়ে ফাইল শুধু ওই
+  ডিভাইসের জন্য বন্ধ করে দেওয়া
+- টোকেন যাচাই ও error ("Not a valid RIVO token…", "Recipient already added")
+- "শুধু বাছাই করা ডিভাইসই খুলতে পারবে" সতর্কবার্তা
+
+### ৩. Import-এ token-ভিত্তিক খোলা ও Access Denied
+- "Authorized via this device's access token." সাফল্য-বার্তা নেই
+- অন্য ডিভাইসের জন্য বন্ধ ফাইলে **"Access Denied — This RIVO file is not
+  authorized for this device."** বার্তা ও পরামর্শ দেখানোর ধারাই নেই
+  (আসলে এমন ফাইল নতুন অ্যাপ চিনতেই পারবে না — নিচের খ.১ দেখুন)
+
+---
+
+## খ. আছে কিন্তু আসলটার মতো নয় (আচরণ/গঠনে পার্থক্য)
+
+### ১. .rivo ফাইলের ফরম্যাট আলাদা — **দুই অ্যাপের ফাইল পরস্পর চলবে না**
+নতুন অ্যাপ নিজের মতো করে ফরম্যাট বানিয়েছে। আসল RIVO-1-এর সঙ্গে মিল নেই:
+- header-এর গঠন ও AAD (integrity বাঁধার) পদ্ধতি আলাদা
+- password ছাড়া খোলার "open entry" নেই; recipient entry-এর জায়গাই নেই
+- metadata-তে `appVersion` নেই; payload-এ আসল অ্যাপে নেই এমন বাড়তি
+  **"message"** field আছে
+- **ফলাফল:** পুরনো অ্যাপের export করা .rivo ফাইল নতুন অ্যাপে import হবে না
+  (Invalid file দেখাবে), নতুনের ফাইলও পুরনোটায় চলবে না
+
+### ২. Export-এ password বাধ্যতামূলক (আসলে ঐচ্ছিক)
+- আসল: "Password protect" **switch** — বন্ধ রাখলে password ছাড়াই export হয়;
+  switch-এর ডিফল্ট Settings-এর "Password-protect exports" থেকে আসে
+- নতুন: password **সবসময় দিতেই হয়** ("Every .rivo export is encrypted with
+  your password")। Settings-এ "Password-protect exports" toggle থাকলেও
+  Export স্ক্রিন সেটা পড়েই না — মানে ওই setting কার্যত মৃত
+
+### ৩. Export স্ক্রিনে বাড়তি দুটি field
+- আলাদা **Filename** field (আসলে ফাইলের নাম title থেকেই নিজে বানানো হয়)
+- **Message** field (আসল অ্যাপে এমন কিছু নেই; ফাইলের payload-তেও ঢুকে যায়)
+
+### ৪. নিচের বারের + বোতামে বাড়তি মেনু (মালিকের সিদ্ধান্তের বিপরীত)
+- আসল (অনুমোদিত ডিজাইন): + চাপলেই সরাসরি **Add VPN — Select Protocol** পর্দা
+- নতুন: + চাপলে আগে **PlusMenu** নামে অতিরিক্ত পর্দা আসে (Custom / Import /
+  Export — ৩ অপশন), সেখান থেকে Custom বেছে তবেই Select Protocol
+  (Configs পর্দার ভাসমান + ঠিকভাবেই সরাসরি যায়)
+- Import/Export ওই PlusMenu থেকেও যাওয়া যায় — আসল ডিজাইনে এসব অপশন শুধু
+  Configs/Settings-এর নিজের জায়গা থেকে যাওয়ার কথা
+
+### ৫. Export-এর আগে বাড়তি ধাপ
+`export-select` নামে আলাদা config-বাছাই স্ক্রিন আছে (আসল অ্যাপে বাছাই কাজটা
+Configs-এর multi-select দিয়েই হয়, Export স্ক্রিনে আলাদা ধাপ নেই)।
+
+### ৬. ছোট কপি (লেখা) পার্থক্য
+- Import error: নতুনে "This is not a valid RIVO file." — আসলে পুরোটা
+  "This is not a valid RIVO file (bad magic, structure or payload)."
+
+### ৭. compileSdk 36 (আসলে 34)
+targetSdk ঠিক 34 আছে; শুধু compileSdk বেশি — বড় সমস্যা নয়, তবু পার্থক্য।
+
+---
+
+## গ. অবকাঠামো / চালানোর অবস্থা
+
+### ১. dnstt binary নেই — আসল tunnel চলবে না
+`app/src/main/jniLibs/` ফোল্ডারটাই নেই, কোনো ABI-র `libdnsttclient.so` নেই।
+Binary খোঁজার কোড ঠিকঠাক আছে (না পেলে সৎ error দেখাবে), কিন্তু binary ছাড়া
+ফোনে **সত্যিকারের DNSTT connect কখনো সফল হবে না**। (জানা সীমাবদ্ধতা — মাস্টার
+prompt-এও বলা ছিল binary বাইরে থেকে দিতে হবে।)
+
+### ২. CI দুইবারই fail — compile প্রমাণিত নয়
+নতুন repo-র GitHub Actions-এর দুটো run-ই **"Set up Android SDK"** ধাপে
+fail করেছে — compile/test ধাপ পর্যন্ত পৌঁছায়ইনি। মানে কোড সত্যিই compile
+হয় কিনা এখনো কোথাও প্রমাণ হয়নি। (এটা অ্যাপের ফিচার-ঘাটতি নয়, CI সেটআপের
+সমস্যা — তবে ঠিক না করলে প্রতিটা পরিবর্তনে অন্ধকারে থাকতে হবে।)
+
+---
+
+## ঘ. যা ঠিকঠাক আছে (যাচাইকৃত — এগুলো নিয়ে চিন্তা নেই)
+
+- **Home**: top bar, status কার্ড (৭ অবস্থার লেখা), glowing ring, selected
+  config, ৪ stat tile, live graph, connection details, recent, logs shortcut
+- **Configs**: sort (৩ রকম), search, ★ Favorites, multi-select
+  (export/move/delete), Auto Best dialog, detail sheet (Set active / Test
+  connection — "Reachable — handshake N ms" সহ), Collections tab
+- **Add VPN (Select Protocol)** স্ক্রিন: Available ব্যাজ, নোট, Next বোতাম ✓
+- **Editor**: ছয়টা প্রধান field ঠিক ক্রমে + Advanced Settings (SSH Port,
+  transport chips, DoH URL, fingerprint, keep-alive, timeout, private key)
+- **Tools**: ১২টাই আছে; Config Tester-এর ১১ ধাপের কাঠামো আছে; NetworkTools-এ
+  আসল network কোড (DNS packet নিজে বানানো সহ)
+- **Settings**: বেশিরভাগ বিভাগ ও ডিফল্ট মান ঠিক (Kill switch, SSID নিয়ম,
+  export expiry সহ) — শুধু Access Token Manager বিভাগ নেই (ক.১)
+- **History / Logs** (level filter + search সহ) **/ About** (Telegram
+  Channel t.me/ItsRivo সহ) **/ PerApp / Split / Collections** — আছে
+- **ভেতরের কাঠামো**: রঙের palette হুবহু, JSch SSH, TUN relay (IPv4/ICMP
+  unreachable সহ), kill switch logic, encrypted storage, ৯টা unit test ফাইল
+- **Manifest**: permission ও .rivo deep link (VIEW/SEND/rivo://import) আছে
+
+---
+
+## সারসংক্ষেপ (অগ্রাধিকার অনুযায়ী ঠিক করার ক্রম)
+
+| # | বিষয় | ধরন |
+|---|---|---|
+| ১ | Device Token + Device Access স্ক্রিন + Settings বিভাগ | পুরোপুরি মিসিং |
+| ২ | Export-এ Recipients অংশ | পুরোপুরি মিসিং (১-এর উপর নির্ভরশীল) |
+| ৩ | .rivo ফরম্যাট আসল RIVO-1-এর সঙ্গে মেলানো (নইলে দুই অ্যাপের ফাইল চলবে না) | বড় পার্থক্য |
+| ৪ | Export password ঐচ্ছিক করা + Settings-এর ডিফল্ট মানা | আচরণের পার্থক্য |
+| ৫ | + বোতাম সরাসরি Select Protocol (PlusMenu বাড়তি ধাপ বাদ) | ডিজাইন সিদ্ধান্তের বিপরীত |
+| ৬ | dnstt binary (jniLibs) — বাইরে থেকে দিতে হবে | অবকাঠামো |
+| ৭ | CI-র Android SDK ধাপ ঠিক করা (compile প্রমাণের জন্য) | অবকাঠামো |
+| ৮ | বাড়তি Filename/Message field ও export-select ধাপ, ছোট কপি, compileSdk | ছোট পার্থক্য |
