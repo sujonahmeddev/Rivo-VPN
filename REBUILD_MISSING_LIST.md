@@ -6,6 +6,28 @@
 
 ---
 
+## আপডেট (2026-11-30) — FIX_PROMPT_COMPLETE প্রয়োগের পর যাচাই (commit `7b5ff5f`)
+
+**হয়ে গেছে (কোড পড়ে যাচাইকৃত):** Task 1 DeviceTokenCodec + Device Access screen +
+Settings "Access Token Manager"; Task 2 .rivo সম্প্রসারণ (open/recipient/password
+entry, AccessDenied, viaRecipient/viaPassword); Task 3 Export switch + Recipients +
+Settings toggle wire; Task 4 Import Access Denied + সঠিক বার্তা; Task 5 Filename/
+Message বাদ, compileSdk 34; Task 7-এর ১–৮ নম্বর test লেখা হয়েছে।
+
+**এখনো বাকি/ভুল:**
+1. **CI এখনো ভাঙা** — দুটো নতুন run-ই (46392280906, 46392280834) আবার "Set up
+   Android SDK" ধাপে fail; compile/test একবারও চলেনি, তাই উপরের সবই *অচালিত* যাচাই।
+2. **android.yml-তে DNSTT_URL ভুল** — bamsoftware snapshot URL দেওয়া, কিন্তু
+   DNSTT_SHA256 codeload (samanajd2) tarball-এর → hash মিলবে না, ঐ ধাপ fail হবেই।
+   সঠিক: `https://codeload.github.com/samanajd2/dnstt/tar.gz/$DNSTT_COMMIT`।
+3. **android.yml লাইন 206 টাইপো** — `KEYSTORE_PATH: ${{ runner.temp }}/rivo-release.jks`
+   (`}}` নেই) → tag build ভাঙবে।
+4. **তিনটা workflow একসাথে** (ci.yml, release.yml, নতুন android.yml) — duplicate run;
+   পুরনো দুটো মুছে শুধু android.yml রাখা উচিত।
+5. jniLibs এখনো নেই (CI ঠিক হলে আসবে) — ফোনে connect এখনো অসম্ভব।
+
+---
+
 ## ক. একদম মিসিং (কোডে কোথাও নেই)
 
 ### ১. পুরো Device Token ব্যবস্থা — **সবচেয়ে বড় ঘাটতি**
