@@ -54,6 +54,27 @@ Message বাদ, compileSdk 34; Task 7-এর ১–৮ নম্বর test �
 
 ---
 
+## চূড়ান্ত বাকি-কাজের লিস্ট (2026-11-30 — দ্বিতীয় fix রাউন্ডের ভিত্তি)
+
+**A. CI / বিল্ড (সবচেয়ে জরুরি):**
+1. সব workflow run "Set up Android SDK" ধাপে fail — অ্যাপ একবারও compile/test হয়নি।
+2. `android.yml`-তে dnstt URL ভুল (bamsoftware) বনাম pinned hash (codeload) — মিলবে না।
+3. `android.yml`-তে `KEYSTORE_PATH`-এ `}}` টাইপো — release/tag build ভাঙবে।
+4. তিনটি workflow একসাথে (ci.yml + release.yml + android.yml) — একটিই থাকবে।
+5. jniLibs নেই → CI ঠিক না হলে ফোনে connect অসম্ভব।
+
+**B. মালিকের ডিজাইন পরিবর্তন:**
+6. Settings থেকে "Config management" + "Backup & restore" সেকশন অপসারণ
+   (Export/Import আগের জায়গাগুলোতেই থাকবে; Export default: password বন্ধ, expiry Never)।
+7. পুরো অ্যাপে লম্বা ব্যাখ্যা-লেখা অপসারণ — সর্বোচ্চ এক লাইনের ছোট subtitle;
+   সতর্ক লেখাও বাদ/এক লাইন (premium minimal লুক)।
+
+**C. যাচাই বাকি:**
+8. Unit test একবারও চলেনি (CI-র কারণে) — সবুজ CI দিয়ে প্রমাণ করতে হবে।
+9. ফোনে আসল connect test — কখনোই হয়নি (সব প্ল্যাটফর্মেই অপরীক্ষিত)।
+
+---
+
 ## ক. একদম মিসিং (কোডে কোথাও নেই)
 
 ### ১. পুরো Device Token ব্যবস্থা — **সবচেয়ে বড় ঘাটতি**
