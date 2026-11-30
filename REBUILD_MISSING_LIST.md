@@ -137,6 +137,28 @@ log এখান থেকে টানা যায় না (blocked host)।
 
 ---
 
+## পরবর্তী আপডেটের লিস্ট (2026-11-30 — মালিক prompt বললে দেবে)
+
+### A. আগের বাকি কাজ শেষ করা
+1. CI-র "Run unit tests and Android Lint" ধাপের fail ঠিক করা (ধাপ দুটো আলাদা
+   করে আসল error বের করা — KSP annotation দেখা গেছে) → সম্পূর্ণ সবুজ CI
+2. CI থেকে binaryসহ APK নিয়ে ফোনে আসল Connect test (DNSTT+SSH)
+
+### B. নতুন Protocol যোগ (মালিক স্ক্রিনশট পাঠিয়েছেন: Trojan, VMess)
+- মালিকের পাঠানো editor অনুযায়ী প্রায় নিশ্চিত: **Trojan**, **VMess**
+- বাছাই বাকি (মালিক টিক দিলে যোগ হবে): VLESS, Shadowsocks, Hysteria2, TUIC,
+  WireGuard, Reality (VLESS-এর সঙ্গে), SOCKS/HTTP, সরাসরি SSH
+- প্রতিটা নতুন protocol-এর জন্য যা যা লাগবে: Select Protocol স্ক্রিনে কার্ড,
+  স্ক্রিনশটের মতো editor (Remarks/Address/Port/Password/Transport/TLS ইত্যাদি),
+  Configs-এ সেভ, আসল core দিয়ে Connect (Xray/sing-box জাতীয়), আর বিদ্যমান
+  সবকিছুর সঙ্গে মিল: Export/Import, File Lock, Message, QR, Config Tester
+
+### C. অপরিবর্তিত থাকবে
+- বিদ্যমান সব ফিচার (DNSTT+SSH, Token, Lock, Message, QR, PlusMenu ইত্যাদি)
+  কোনোটাই বাদ যাবে না — নতুন protocol শুধু যোগ হবে।
+
+---
+
 ## ক. একদম মিসিং (কোডে কোথাও নেই)
 
 ### ১. পুরো Device Token ব্যবস্থা — **সবচেয়ে বড় ঘাটতি**
