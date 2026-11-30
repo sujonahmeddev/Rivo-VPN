@@ -75,6 +75,47 @@ Message বাদ, compileSdk 34; Task 7-এর ১–৮ নম্বর test �
 
 ---
 
+## চূড়ান্ত লিস্ট (2026-11-30) — তৃতীয় রাউন্ড (মালিক prompt বললে দেবে)
+
+### হয়ে গেছে (দ্বিতীয় রাউন্ড, commit `e6ebe4c`)
+- Workflow এখন একটাই (android.yml); পুরনো ci.yml/release.yml মুছে গেছে
+- SDK install ধাপ ঠিক — CI তে পাস করেছে; dnstt tarball + hash যাচাই পাস; arm64 binary তৈরি
+- Settings থেকে "Config management" + "Backup & restore" সেকশন সরে গেছে
+- পুরো অ্যাপে টেক্সট ছোট করা হয়েছে (refactor commit)
+
+### বাকি — ১. CI শেষ ধাপ
+- armeabi-v7a (ও x86/x86_64) ধাপে bare `sdkmanager` (লাইন ৭০/৯১/১১২) PATH-এ নেই →
+  exit 127 fail. সঠিক: `"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"`।
+  এটা ঠিক হলেই test → APK → ৪ ABI যাচাই।
+
+### বাকি — ২. ফিচার: File Lock (মালিকের সিদ্ধান্তসহ)
+- Export-এ Lock সুইচ; অফ থাকলে সব আগের মতো (দেখা+Edit যাবে)
+- Lock থাকলে Import-এর পর: নাম (Remarks) দেখা যাবে, Connect চলবে; কিন্তু
+  কোনো field দেখা যাবে না, Edit হবে না, Log-এ সার্ভারের তথ্য আসবে না,
+  Config Tester/Tools দিয়েও তথ্য ফাঁস হবে না
+- Locked config আবার Export করা যাবে — Lock থেকেই যাবে (কখনো খুলবে না)
+
+### বাকি — ৩. ফিচার: Message + লিংক
+- Settings-এ ম্যাসেজ + Telegram/চ্যানেল লিংক সেভ; Export-এ অটো আসবে (ঐবার বদলানো যাবে)
+- Import পাওয়া ব্যক্তি Connected থাকলে Home-এর নিচে ম্যাসেজ দেখবে; লিংকে ট্যাপ → চ্যানেল
+
+### বাকি — ৪. ফিচার: QR Share
+- Export-এর সব অপশন (Lock/Password/Recipient/ম্যাসেজ) QR-তেও প্রযোজ্য
+- Scan করলেই Import (পাসওয়ার্ড থাকলে চাইবে, Lock থাকলে Lockই থাকবে)
+- ফাইল বড় হলে পরপর একাধিক QR (১/৩, ২/৩…) — স্ক্যানার জোড়া দেবে
+
+### বাকি — ৫. Editor সরলীকরণ (মালিকের চূড়ান্ত সিদ্ধান্ত, স্ক্রিনশট অনুযায়ী)
+- DNSTT+SSH Editor-এ শুধু ৬টা field: Remarks, DNS address, Nameserver,
+  Public key, Username, Password
+- "Advanced Settings (Optional)" ভাঁজ ও ভেতরের সব field (SSH Port ইত্যাদি) বাদ;
+  ওসব internal default-এ চলবে (আগের "সব দেখাবে" সিদ্ধান্ত বাতিল)
+
+### যাচাই বাকি
+- সম্পূর্ণ সবুজ CI (testসহ) — এখনো হয়নি
+- ফোনে আসল connect test — হয়নি
+
+---
+
 ## ক. একদম মিসিং (কোডে কোথাও নেই)
 
 ### ১. পুরো Device Token ব্যবস্থা — **সবচেয়ে বড় ঘাটতি**
