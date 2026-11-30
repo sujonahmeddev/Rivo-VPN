@@ -157,6 +157,11 @@ log এখান থেকে টানা যায় না (blocked host)।
   Hysteria2 — NEW। অর্থাৎ NetMod-এ আমাদের তালিকার বাইরে আছে **ShadowsocksR**
   আর **RAW config (JSON)** import; TUIC নেই। Core হিসেবে ওরা Xray ব্যবহার
   করে (Xray-তে Hysteria2/TUIC চলে না — ওটা আলাদাভাবে যোগ করেছে)।
+- **মালিকের চূড়ান্ত সিদ্ধান্ত (2026-11-30): NetMod-এ যা যা আছে সব থাকবে** —
+  চূড়ান্ত protocol তালিকা (১২টি config ধরন): DNSTT+SSH (আছে), SSH (সরাসরি),
+  VMess, VLESS (+Reality), Trojan, Shadowsocks, ShadowsocksR, Shadowsocks2022,
+  Hysteria2, TUIC (আগের বাছাই থেকে), WireGuard, Proxy (Socks/HTTP এক editor-এ),
+  RAW config (JSON)।
 - প্রতিটা নতুন protocol-এর জন্য যা যা লাগবে: Select Protocol স্ক্রিনে কার্ড,
   স্ক্রিনশটের মতো editor (Remarks/Address/Port/Password/Transport/TLS ইত্যাদি),
   Configs-এ সেভ, আসল core দিয়ে Connect (Xray/sing-box জাতীয়), আর বিদ্যমান
