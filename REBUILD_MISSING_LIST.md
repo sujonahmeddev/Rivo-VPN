@@ -43,6 +43,15 @@ Message বাদ, compileSdk 34; Task 7-এর ১–৮ নম্বর test �
    (Functional লেখা — error message, status, button label, dialog-এর মূল বার্তা —
    থাকবে।)
 
+**যাচাই (2026-11-30): Settings বাদে Export/Import যেখানে আছে, সেখানেই থাকবে —**
+- *Export:* Configs-এ প্রতি-config detail sheet ও ⋮ মেনুতে "Export", multi-select-এ
+  "Export selected", collection-এ export আইকন, CollectionDetail থেকেও; নিচের **+**
+  (PlusMenu) → Export → select screen (Select all = পুরো backup)। অর্থাৎ Settings-এর
+  "Export configuration backup (all)" নিছক duplicate।
+- *Import:* PlusMenu → Import, Configs খালি থাকলে "Import .rivo" বাটন, আর বাইরে থেকে
+  .rivo ফাইলে ট্যাপ/share (manifest intent)। Settings-এর "Restore"ও duplicate।
+→ Settings থেকে দুই সেকশন সরালেও **কোনো functionality হারাবে না**।
+
 ---
 
 ## ক. একদম মিসিং (কোডে কোথাও নেই)
