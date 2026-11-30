@@ -347,3 +347,25 @@ ExportScreen.kt (৫১৯ লাইন) ও ImportDialogHost.kt (৩৬৭ ল�
   no configurations / newer version
 - Duplicate চেনা ও ফাইলের ভেতরের পুনরাবৃত্তি বাদ — আছে
 - মেয়াদ যাচাই decrypt-এর আগেই হয় — আছে
+
+---
+
+## আপডেট (2026-11-30) — চতুর্থ রাউন্ড প্রয়োগ, PR #1 মার্জ (main `da5392f`)
+
+**হয়ে গেছে:** sing-box (libbox) CI ধাপ ৪ ABI-তেই পাস; ১১ protocol-এর কোড,
+minSdk 23, test/lint ধাপ আলাদা — সব main-এ।
+
+**CI এখনো fail — "Run unit tests"-এ ৬টা test fail (annotations থেকে নিশ্চিত):**
+1. 🔴 **আসল বাগ:** `LockedAndMigrationRobolectricTest` — "migration from 3 to 5
+   was required but not found" → DB v3 ব্যবহারকারীর আপগ্রেডে সমস্যা হতে পারে
+   (MIGRATION_3_4 পথ নেই/চেইন ভাঙা)। সবার আগে ঠিক করা জরুরি।
+2. `RivoPersistence...manifest` test: minSdk 24 আশা করে, এখন 23 — পুরনো test
+   হালনাগাদ বাকি (মালিকের সিদ্ধান্তেই 23, test ঠিক করলেই হবে)।
+3. `SelectProtocolUiRobolectricTest` ×৩: "Failed to inject touch input" —
+   Robolectric-এ কার্ড স্ক্রল/ক্লিক সমস্যা (test দিকের)।
+4. `PlusFlowRobolectricTest`: "component is not displayed" — নতুন ১১ কার্ডের
+   স্ক্রিনে পুরনো flow test মিলছে না।
+5. ⚠️ sing-box-এর SHA-256 কোনো ABI-র জন্যই pin করা নেই (warning) — যাচাই
+   ছাড়া ডাউনলোড হচ্ছে; pin করা বাকি।
+
+**যাচাই বাকি:** সম্পূর্ণ সবুজ CI (lint+APK ধাপ এখনো পৌঁছায়নি), ফোনে টেস্ট।
