@@ -18,7 +18,7 @@ Go to the **Releases** tab and download from the **latest version**:
 - **arm64:** Samsung Galaxy S8+, Note 8+, A30+ (2019+), M/F 2020+ · Redmi Note 8+, Redmi 9+, Poco X/M/F, Mi 9+ · Vivo Y20+, V20+ · Oppo A54+, Reno, Realme 8+, Narzo · Infinix Hot 10+, Note 10+ · Tecno Spark 8+, Camon 17+ · Pixel, OnePlus (সব)
 - **arm32:** Samsung Galaxy J (সব), A10/A20 (2018) · Redmi 5A/6A/7A/8A · Vivo Y11/Y91/Y93/Y95 · Oppo A3s/A5s, Realme C1/C2 · Infinix Hot 8-এর আগের · 2018 বা তার আগের সব ফোন
 
-📖 **হাজার হাজার মডেলের পূর্ণ তালিকা ও যাচাইয়ের নিয়ম → [DEVICE_GUIDE.md](DEVICE_GUIDE.md)**
+📖 **১,২৮৮+ মডেলের নামের তালিকা → [DEVICE_MODELS.md](DEVICE_MODELS.md)** · যাচাইয়ের নিয়ম → [DEVICE_GUIDE.md](DEVICE_GUIDE.md)
 
 ## 🤖 তালিকায় আপনার ফোন নেই? AI দিয়ে জেনে নিন
 1. এই repo-র লিংক কপি করুন: `https://github.com/sujonahmeddev/Rivo-VPN`
