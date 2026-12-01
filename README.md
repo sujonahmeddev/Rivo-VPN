@@ -9,10 +9,10 @@ Go to the **Releases** tab and download from the latest version:
 
 | Your phone | File to download |
 |---|---|
-| **New phones (2019+, 64-bit)** | `RivoVPN-v1.1.5-NEW-PHONES-arm64.apk` |
-| **Old phones (32-bit)** | `RivoVPN-v1.1.5-OLD-PHONES-arm32.apk` |
-| **Not sure — works on all phones** | `RivoVPN-v1.1.5-ALL-PHONES-universal.apk` |
-| PC emulators | `RivoVPN-v1.1.5-PC-EMULATOR-x86_64.apk` / `-x86.apk` |
+| **New phones (2019+, 64-bit)** | `RivoVPN-v1.1.8-NEW-PHONES-arm64.apk` |
+| **Old phones (32-bit)** | `RivoVPN-v1.1.8-OLD-PHONES-arm32.apk` |
+| **Not sure — works on all phones** | `RivoVPN-v1.1.8-ALL-PHONES-universal.apk` |
+| PC emulators | `RivoVPN-v1.1.8-PC-EMULATOR-x86_64.apk` / `-x86.apk` |
 
 **arm64 (new):** Samsung Galaxy S8+, Note 8+, A30+ (2019+), M/F 2020+ · Redmi Note 8+, Redmi 9+, Poco X/M/F, Mi 9+ · Vivo Y20+, V20+ · Oppo A54+, Reno, Realme 8+, Narzo · Infinix Hot 10+, Note 10+, Tecno Spark 8+, Camon 17+ · Pixel, OnePlus (all)
 
