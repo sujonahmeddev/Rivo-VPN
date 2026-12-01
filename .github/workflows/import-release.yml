@@ -26,15 +26,14 @@ jobs:
           set -e
           cd dl
           sha256sum -c rivo-vpn-v1.1.4-universal.apk.sha256sum
-      - name: Publish same release here (debug)
+      - name: Publish same release here (debug2)
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          echo "::error::DEBUG repo=$GH_REPO workspace=$(pwd) files=$(ls dl)"
-          gh auth status 2>&1 | head -5 || true
           gh release create v1.1.4 \
             --title "Rivo VPN v1.1.4" \
             --notes "Signed release APK (universal). Minimum Android 6.0." \
-            dl/rivo-vpn-v1.1.4-universal.apk dl/rivo-vpn-v1.1.4-universal.apk.sha256 dl/rivo-vpn-v1.1.4-universal.apk.sha256sum 2>&1 | tail -5
-          echo "exit=$?"
+            dl/rivo-vpn-v1.1.4-universal.apk > relout.txt 2>&1 || echo "GH_EXIT=$?" >> relout.txt
+          sed 's/^/::error::REL /' relout.txt | head -25
+          true
