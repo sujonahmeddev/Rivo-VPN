@@ -369,3 +369,16 @@ minSdk 23, test/lint ধাপ আলাদা — সব main-এ।
    ছাড়া ডাউনলোড হচ্ছে; pin করা বাকি।
 
 **যাচাই বাকি:** সম্পূর্ণ সবুজ CI (lint+APK ধাপ এখনো পৌঁছায়নি), ফোনে টেস্ট।
+
+---
+
+## আপডেট (2026-11-30) — 🎉 CI সম্পূর্ণ সবুজ (run `46599668373`, PR #2 মার্জ)
+
+- **TEST TOTALS: 97 tests, 0 failed, 1 skipped (19 classes) — PASSED**
+- আগের ৬টা fail-ই ঠিক হয়েছে (migration 3→5 পথসহ), lint+APK ধাপও পাস
+- Per-ABI split APK (debug): arm64 **54.3 MB**, armeabi-v7a **55.2 MB**,
+  x86_64 **57.3 MB**, x86 **57.8 MB** (দুটো coreসহ; release আরও ছোট হবে)
+- ছোট বাকি: sing-box SHA-256 এখনো pin হয়নি (warning মাত্র) — পরে pin করা ভালো
+
+**এখন একমাত্র বাকি: ফোনে আসল Connect test** — DNSTT+SSH ও প্রতিটা নতুন
+protocol আসল সার্ভার দিয়ে মালিকের হাতে যাচাই। এটা ছাড়া "কাজ করে" বলা যাবে না।
