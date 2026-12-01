@@ -32,3 +32,8 @@ test-output.log
 
 # Signing-key backups must NEVER be committed (owner keeps them offline)
 /Rivo Vpn backup key.txt
+
+# Signing key material - NEVER commit
+Rivo vpn2 backup key.txt
+rivo-upload.p12
+/Rivo-vpn-2-signing-backup/
