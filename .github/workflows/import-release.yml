@@ -29,6 +29,7 @@ jobs:
       - name: Publish same release here
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -e
           gh release delete v1.1.4 --yes --cleanup-tag 2>/dev/null || true
