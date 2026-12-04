@@ -1,40 +1,38 @@
-# Rivo VPN — Release APK
+# Rivo VPN — Release APKs
 
-This repository is the **official release home of Rivo VPN**.
-Signed production APKs are published here under **Releases**.
+This repository is the standalone download home for Rivo VPN. Downloadable APKs are copied into these GitHub Releases; this repository does not build the app or automatically sync with the app project.
 
-## 📥 Download — কোন ফোনে কোন APK?
+## 📥 Latest release: v1.1.21
 
-Go to the **Releases** tab and download from the **latest version**:
+Open **Releases → Rivo VPN v1.1.21** and choose the file for your device:
 
-| ফোন | ফাইল |
+| Device | APK |
 |---|---|
-| ✅ **New phones (2019+, 64-bit)** | `RivoVPN-v1.1.8-NEW-PHONES-arm64.apk` |
-| 📟 **Old phones (32-bit)** | `RivoVPN-v1.1.8-OLD-PHONES-arm32.apk` |
-| ❓ **Not sure — সব ফোনে চলে** | `RivoVPN-v1.1.8-ALL-PHONES-universal.apk` |
-| 💻 PC emulators | `RivoVPN-v1.1.8-PC-EMULATOR-x86_64.apk` / `-x86.apk` |
+| Most modern Android phones (64-bit ARM) | `RivoVPN-v1.1.21-NEW-PHONES-arm64.apk` |
+| Older 32-bit ARM phones | `RivoVPN-v1.1.21-OLD-PHONES-arm32.apk` |
+| Unsure — universal ARM phone build | `RivoVPN-v1.1.21-ALL-PHONES-universal.apk` |
+| 64-bit PC emulator / x86_64 tablet | `RivoVPN-v1.1.21-PC-EMULATOR-x86_64.apk` |
+| Older 32-bit x86 emulator | `RivoVPN-v1.1.21-PC-EMULATOR-x86.apk` |
 
-### জনপ্রিয় মডেল অনুযায়ী (সংক্ষেপে)
-- **arm64:** Samsung Galaxy S8+, Note 8+, A30+ (2019+), M/F 2020+ · Redmi Note 8+, Redmi 9+, Poco X/M/F, Mi 9+ · Vivo Y20+, V20+ · Oppo A54+, Reno, Realme 8+, Narzo · Infinix Hot 10+, Note 10+ · Tecno Spark 8+, Camon 17+ · Pixel, OnePlus (সব)
-- **arm32:** Samsung Galaxy J (সব), A10/A20 (2018) · Redmi 5A/6A/7A/8A · Vivo Y11/Y91/Y93/Y95 · Oppo A3s/A5s, Realme C1/C2 · Infinix Hot 8-এর আগের · 2018 বা তার আগের সব ফোন
+Each APK has a matching `.sha256` file. The import action verified the published checksum before transfer and generated a checksum for the renamed copy. No APK was rebuilt in this repository.
 
-📖 **১,২৮৮+ মডেলের নামের তালিকা → [DEVICE_MODELS.md](DEVICE_MODELS.md)** · যাচাইয়ের নিয়ম → [DEVICE_GUIDE.md](DEVICE_GUIDE.md)
+## 📱 Find your phone model
 
-## 🤖 তালিকায় আপনার ফোন নেই? AI দিয়ে জেনে নিন
-1. এই repo-র লিংক কপি করুন: `https://github.com/sujonahmeddev/Rivo-VPN`
-2. যেকোনো AI-কে (ChatGPT/Gemini/Claude) লিখুন: *"এই repo-টা পড়ো: https://github.com/sujonahmeddev/Rivo-VPN — আমার ফোনের মডেল: [আপনার মডেল] — আমি কোন APK ডাউনলোড করবো?"*
-3. AI এই repo-র গাইড পড়ে সঠিক ফাইলের নাম বলে দেবে।
+- **Model list:** [DEVICE_MODELS.md](DEVICE_MODELS.md) — searchable by model name (Ctrl+F).
+- **How to choose:** [DEVICE_GUIDE.md](DEVICE_GUIDE.md) — CPU/ABI checks, fallback advice, and a copyable prompt for asking an AI.
+- If you cannot determine the ABI, choose the **universal** ARM APK. Do not use x86 APKs on phones; those are for emulators/tablets.
 
-## Protocols included
+## Releases available here
+
+Stable APK copies are available for **v1.1.5–v1.1.13**, **v1.1.15–v1.1.18**, **v1.1.20**, and **v1.1.21**, plus the earlier universal v1.1.4 release. Every imported multi-ABI release has five APKs and five matching checksums.
+
+- **v1.1.14 is intentionally not mirrored:** its publisher marked it as a broken pre-release.
+- **v1.1.19 was not published** in the release source when this transfer was made.
+
+## Included protocols
+
 DNSTT + SSH · SSH · VLESS (+Reality) · VMess · Trojan · Shadowsocks / ShadowsocksR / Shadowsocks 2022 · Hysteria2 · TUIC · WireGuard · Proxy (SOCKS/HTTP) · RAW config (JSON)
 
-## Notes
-- Minimum Android: **6.0 (API 23)** and above.
-- Only APKs signed with the official Rivo signing key are published here.
-  If Android refuses an update (signature mismatch), uninstall the old
-  build first — needed only when switching from a debug/unsigned build.
-- Each `.sha256` file lets you verify your download is genuine.
+## Standalone copies
 
----
-*App source code is maintained in a separate private project. This repo
-exists purely to distribute verified release builds.*
+The APKs and checksum files are stored as assets in this repository's Releases. Once downloaded, they do not need the app project or any other repository to install. There is no active workflow here that fetches from or depends on another repository. Future releases are not synchronized automatically.
